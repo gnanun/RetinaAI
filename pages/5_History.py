@@ -3,6 +3,9 @@ import textwrap
 import pandas as pd
 import streamlit as st
 
+from auth import require_login
+require_login()
+
 st.set_page_config(
     page_title="RetinaAI | Prediction History",
     page_icon=":material/history:",
