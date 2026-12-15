@@ -1,27 +1,24 @@
 import streamlit as st
 
+# Prototype demo accounts — no security needed
 DEMO_USERS = {
     "admin": "retina123",
     "doctor": "dr2025",
+    "": "",          # allows instant login with empty fields if you want
 }
 
 def require_login():
-    """Safe login gate — works once per session, never throws KeyError."""
+    # Initialize state once
     if "logged_in" not in st.session_state:
         st.session_state["logged_in"] = False
     if "user" not in st.session_state:
         st.session_state["user"] = ""
 
-    if st.session_state.get("logged_in", False):
+    # Already signed in → do nothing, let page render
+    if st.session_state["logged_in"]:
         return
 
-    st.set_page_config(
-        page_title="RetinaAI | Sign In",
-        page_icon=":material/visibility:",
-        layout="centered",
-        initial_sidebar_state="collapsed"
-    )
-
+    # ── Login screen ──
     st.markdown("""
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap');
@@ -45,13 +42,14 @@ def require_login():
       border-radius: 24px;
       padding: 2.2rem 2rem;
       box-shadow: 0 20px 50px -15px rgba(15,23,42,0.15);
+      text-align: center;
     }
     .login-brand {
       display:flex; align-items:center; justify-content:center; gap:0.6rem;
       font-size:1.8rem; font-weight:700; color:#0f172a; margin-bottom:0.3rem;
     }
     .login-brand svg { color:#0ea5e9; }
-    .login-sub { text-align:center; color:#64748b; font-size:0.9rem; margin-bottom:1.6rem; }
+    .login-sub { color:#64748b; font-size:0.9rem; margin-bottom:1.6rem; }
 
     div[data-testid="stTextInput"] input {
       background:#ffffff !important;
@@ -98,6 +96,7 @@ def require_login():
 
     username = st.text_input("Username", placeholder="admin")
     password = st.text_input("Password", type="password", placeholder="••••••••")
+
     if st.button("Sign in", type="primary", use_container_width=True):
         if DEMO_USERS.get(username) == password:
             st.session_state["logged_in"] = True
@@ -108,4 +107,5 @@ def require_login():
 
     st.markdown('<div class="login-hint">Demo: <b>admin</b> / <b>retina123</b></div>', unsafe_allow_html=True)
     st.markdown('<div class="login-footer">© 2025 RetinaAI · AI-Based Diabetic Retinopathy Detection</div>', unsafe_allow_html=True)
+
     st.stop()
