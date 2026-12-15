@@ -2,20 +2,14 @@ import textwrap
 import streamlit as st
 from auth import require_login
 
-# ─────────────────────────────────────────────────────────────
-# AUTH GATE (asks login only once per session)
-# ─────────────────────────────────────────────────────────────
-require_login()
-
-# ─────────────────────────────────────────────────────────────
-# PAGE CONFIG
-# ─────────────────────────────────────────────────────────────
 st.set_page_config(
     page_title="RetinaAI | Dashboard",
     page_icon=":material/visibility:",
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
+require_login()
 
 # ─────────────────────────────────────────────────────────────
 # GLOBAL STYLES
