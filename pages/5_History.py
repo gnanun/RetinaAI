@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from auth import require_login
-require_login()
+
 
 st.set_page_config(
     page_title="RetinaAI | Prediction History",
@@ -12,7 +12,7 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
-
+require_login()
 # ─────────────────────────────────────────────────────────────
 # SHARED LIGHT GLASS UI
 # ─────────────────────────────────────────────────────────────
