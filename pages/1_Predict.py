@@ -15,7 +15,7 @@ from auth import require_login
 # ─────────────────────────────────────────────────────────────
 # AUTH GATE
 # ─────────────────────────────────────────────────────────────
-require_login()
+
 
 st.set_page_config(
     page_title="RetinaAI | Image Prediction",
@@ -23,7 +23,7 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
-
+require_login()
 # ─────────────────────────────────────────────────────────────
 # SHARED LIGHT GLASS UI
 # ─────────────────────────────────────────────────────────────
