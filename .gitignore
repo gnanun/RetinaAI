@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+prediction_history.csv
+reports/
+model/
+*.keras
+*.h5
