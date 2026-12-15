@@ -68,6 +68,7 @@ header[data-testid="stHeader"] { background: transparent !important; }
 [data-testid="stSidebar"] a[aria-current="page"] {
   background: var(--accent-soft) !important;
   color: var(--accent) !important;
+  border-left: 3px solid var(--accent);
 }
 .sb-brand {
   display:flex; align-items:center; gap:10px;
@@ -117,32 +118,52 @@ header[data-testid="stHeader"] { background: transparent !important; }
 }
 @keyframes pulseDot { 0%,100%{opacity:1;} 50%{opacity:0.45;} }
 
-/* TOP NAVBAR */
-.topnav {
-  display:flex; align-items:center; gap:0.4rem;
+/* TOP NAVBAR WRAPPER */
+.topnav-wrap {
   background: var(--surface);
   backdrop-filter: blur(16px);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 0.4rem 0.6rem;
+  padding: 0.45rem 0.55rem;
   margin-bottom: 1.4rem;
   box-shadow: var(--shadow);
-  flex-wrap: wrap;
 }
-.topnav a {
-  display:inline-flex; align-items:center; gap:0.45rem;
-  padding: 0.55rem 1rem; border-radius: 12px;
-  font-size: 0.86rem; font-weight: 600;
-  color: var(--text-muted) !important;
+
+/* Native st.page_link styled as nav pills */
+.topnav-wrap div[data-testid="stPageLink"] {
+  margin: 0 !important;
+}
+.topnav-wrap div[data-testid="stPageLink"] a {
+  display:flex !important;
+  align-items:center;
+  justify-content:center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.9rem !important;
+  border-radius: 12px !important;
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
   text-decoration: none !important;
   transition: all 0.18s ease;
+  white-space: nowrap;
 }
-.topnav a:hover { background: var(--accent-soft); color: var(--accent) !important; }
-.topnav a.active {
-  background: var(--accent); color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(14,165,233,0.3);
+.topnav-wrap div[data-testid="stPageLink"] a:hover {
+  background: rgba(14,165,233,0.10) !important;
+  color: #0ea5e9 !important;
+  border-color: rgba(14,165,233,0.25) !important;
 }
-.topnav a svg { width:16px; height:16px; }
+.topnav-wrap div[data-testid="stPageLink"] a[aria-current="page"] {
+  background: #0ea5e9 !important;
+  color: #ffffff !important;
+  border-color: #0ea5e9 !important;
+  box-shadow: 0 4px 12px rgba(14,165,233,0.3) !important;
+}
+.topnav-wrap div[data-testid="stPageLink"] a[aria-current="page"] span,
+.topnav-wrap div[data-testid="stPageLink"] a[aria-current="page"] p {
+  color: #ffffff !important;
+}
 
 /* HERO */
 .hero {
@@ -271,7 +292,6 @@ header[data-testid="stHeader"] { background: transparent !important; }
   .footer-grid { grid-template-columns: 1fr; }
   .footer-bottom { flex-direction: column; gap: 0.6rem; align-items: flex-start; }
   .topbar { flex-direction: column; gap: 0.6rem; align-items: flex-start; }
-  .topnav { flex-direction: column; align-items: stretch; }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -288,12 +308,6 @@ ICONS = {
     "tag": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>',
     "activity": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
     "sparkles": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>',
-    "home": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
-    "microscope": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg>',
-    "bar_chart": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>',
-    "brain": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/></svg>',
-    "info": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
-    "history": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>',
 }
 
 def icon(name, size=20):
@@ -320,18 +334,22 @@ html(f"""
 """)
 
 # ─────────────────────────────────────────────────────────────
-# TOP NAVBAR
+# TOP NAVBAR — native Streamlit routing (same tab, no reload)
 # ─────────────────────────────────────────────────────────────
-html(f"""
-<div class="topnav">
-  <a href="/" class="active">{icon("home", 16)} Dashboard</a>
-  <a href="/Predict">{icon("microscope", 16)} Image Prediction</a>
-  <a href="/Analytics">{icon("bar_chart", 16)} Analytics</a>
-  <a href="/Model_Info">{icon("brain", 16)} Model Information</a>
-  <a href="/About">{icon("info", 16)} About Project</a>
-  <a href="/History">{icon("history", 16)} Prediction History</a>
-</div>
-""")
+st.markdown('<div class="topnav-wrap">', unsafe_allow_html=True)
+nav_cols = st.columns(6)
+nav_items = [
+    ("app.py", "Dashboard", ":material/home:"),
+    ("pages/1_Predict.py", "Image Prediction", ":material/biotech:"),
+    ("pages/2_Analytics.py", "Analytics", ":material/bar_chart:"),
+    ("pages/3_Model_Info.py", "Model Information", ":material/psychology:"),
+    ("pages/4_About.py", "About Project", ":material/info:"),
+    ("pages/5_History.py", "Prediction History", ":material/history:"),
+]
+for col, (path, label, ic) in zip(nav_cols, nav_items):
+    with col:
+        st.page_link(path, label=label, icon=ic, use_container_width=True)
+st.markdown('</div>', unsafe_allow_html=True)
 
 # ─────────────────────────────────────────────────────────────
 # SIDEBAR
@@ -394,7 +412,7 @@ with c3:
     """)
 
 # ─────────────────────────────────────────────────────────────
-# CLASS DISTRIBUTION — FIXED (no raw HTML code blocks)
+# CLASS DISTRIBUTION
 # ─────────────────────────────────────────────────────────────
 html(f'<div class="section-title" style="margin-top:1.6rem;">{icon("activity", 20)} Class Distribution</div>')
 
