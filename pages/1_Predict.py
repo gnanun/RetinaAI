@@ -9,6 +9,10 @@ from utils.report_generator import generate_pdf
 import os
 
 st.set_page_config(page_title="RetinaAI | Prediction", page_icon="🔬", layout="wide")
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+MODEL_PATH = BASE_DIR / "model" / "final_model.keras"
 
 @st.cache_resource
 def get_model():
