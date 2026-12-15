@@ -8,7 +8,7 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-.stApp {background:#0b1220;color:#f1f5f9;}
+.stApp {background:#0b1110;color:#f1f229;}
 [data-testid="stSidebar"] {background:#111c30;}
 .block-container {padding-top:2rem;}
 .hero {
