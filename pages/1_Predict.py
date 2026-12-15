@@ -1,3 +1,5 @@
+from auth import require_login
+require_login()
 import os
 import textwrap
 from pathlib import Path
