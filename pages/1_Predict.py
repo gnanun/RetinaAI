@@ -1,5 +1,3 @@
-from auth import require_login
-require_login()
 import os
 import textwrap
 from pathlib import Path
@@ -13,6 +11,8 @@ from config import IMAGE_SIZE, DR_CLASSES, DR_DESCRIPTIONS
 from utils.prediction import save_prediction
 from utils.report_generator import generate_pdf
 
+from auth import require_login
+require_login()
 st.set_page_config(
     page_title="RetinaAI | Image Prediction",
     page_icon=":material/biotech:",
