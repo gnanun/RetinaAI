@@ -1,139 +1,9 @@
 import textwrap
 import streamlit as st
+from auth import require_login
 
 # ─────────────────────────────────────────────────────────────
-# AUTH STATE + DEMO USERS
-# ─────────────────────────────────────────────────────────────
-if "logged_in" not in st.session_state:
-    st.session_state.logged_in = False
-if "user" not in st.session_state:
-    st.session_state.user = ""
-
-DEMO_USERS = {
-    "admin": "retina123",
-    "doctor": "dr2025",
-}
-
-def require_login():
-    """Show full-screen glass login until signed in."""
-    if st.session_state.logged_in:
-        return
-
-    st.set_page_config(
-        page_title="RetinaAI | Sign In",
-        page_icon=":material/visibility:",
-        layout="centered",
-        initial_sidebar_state="collapsed"
-    )
-
-    st.markdown("""
-    <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap');
-
-    .stApp {
-      background:
-        radial-gradient(1200px 600px at 10% -10%, rgba(14,165,233,0.08), transparent 60%),
-        radial-gradient(900px 500px at 90% 0%, rgba(20,184,166,0.07), transparent 55%),
-        #f6f9fc !important;
-      font-family: 'Inter', sans-serif;
-    }
-    header[data-testid="stHeader"] { background: transparent !important; }
-    [data-testid="stToolbar"] { display: none !important; }
-    [data-testid="stSidebar"] { display: none !important; }
-
-    .login-wrap {
-      max-width: 420px;
-      margin: 4rem auto 0;
-      background: rgba(255,255,255,0.78);
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(15,23,42,0.08);
-      border-radius: 24px;
-      padding: 2.2rem 2rem;
-      box-shadow: 0 20px 50px -15px rgba(15,23,42,0.15);
-    }
-    .login-brand {
-      display:flex; align-items:center; justify-content:center; gap:0.6rem;
-      font-size:1.8rem; font-weight:700; color:#0f172a; margin-bottom:0.3rem;
-    }
-    .login-brand svg { color:#0ea5e9; }
-    .login-sub {
-      text-align:center; color:#64748b; font-size:0.9rem; margin-bottom:1.6rem;
-    }
-    div[data-testid="stTextInput"] input {
-      background: #ffffff !important;
-      border: 1px solid rgba(15,23,42,0.12) !important;
-      border-radius: 12px !important;
-      padding: 0.7rem 0.9rem !important;
-      font-size: 0.92rem !important;
-      color: #0f172a !important;
-    }
-    div[data-testid="stTextInput"] input:focus {
-      border-color: #0ea5e9 !important;
-      box-shadow: 0 0 0 3px rgba(14,165,233,0.15) !important;
-    }
-    div[data-testid="stTextInput"] label {
-      font-size: 0.78rem !important;
-      font-weight: 600 !important;
-      color: #64748b !important;
-    }
-    div.stButton > button {
-      width: 100%;
-      background: linear-gradient(120deg, #0ea5e9, #14b8a6) !important;
-      color: #ffffff !important;
-      border: none !important;
-      border-radius: 12px !important;
-      padding: 0.7rem 1rem !important;
-      font-weight: 600 !important;
-      font-size: 0.92rem !important;
-      box-shadow: 0 8px 20px -6px rgba(14,165,233,0.45) !important;
-      transition: transform 0.15s ease;
-    }
-    div.stButton > button:hover { transform: translateY(-2px); }
-    .login-footer {
-      text-align:center; color:#94a3b8; font-size:0.75rem; margin-top:1.4rem;
-    }
-    .login-hint {
-      text-align:center; color:#64748b; font-size:0.78rem; margin-top:0.8rem;
-    }
-    </style>
-    """, unsafe_allow_html=True)
-
-    with st.container():
-        st.markdown("""
-        <div class="login-wrap">
-          <div class="login-brand">
-            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
-            RetinaAI
-          </div>
-          <div class="login-sub">Sign in to access the dashboard</div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        username = st.text_input("Username", placeholder="admin")
-        password = st.text_input("Password", type="password", placeholder="••••••••")
-        login_btn = st.button("Sign in", type="primary", use_container_width=True)
-
-        if login_btn:
-            if DEMO_USERS.get(username) == password:
-                st.session_state.logged_in = True
-                st.session_state.user = username
-                st.rerun()
-            else:
-                st.error("Invalid username or password")
-
-        st.markdown(
-            '<div class="login-hint">Demo: <b>admin</b> / <b>retina123</b></div>',
-            unsafe_allow_html=True
-        )
-        st.markdown(
-            '<div class="login-footer">© 2025 RetinaAI · AI-Based Diabetic Retinopathy Detection</div>',
-            unsafe_allow_html=True
-        )
-
-    st.stop()
-
-# ─────────────────────────────────────────────────────────────
-# AUTH GATE
+# AUTH GATE (asks login only once per session)
 # ─────────────────────────────────────────────────────────────
 require_login()
 
@@ -257,52 +127,49 @@ header[data-testid="stHeader"] { background: transparent !important; }
 }
 @keyframes pulseDot { 0%,100%{opacity:1;} 50%{opacity:0.45;} }
 
-/* TOP NAVBAR WRAPPER */
-.topnav-wrap {
-  background: var(--surface);
-  backdrop-filter: blur(16px);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 0.45rem 0.55rem;
-  margin-bottom: 1.4rem;
-  box-shadow: var(--shadow);
-}
-
-/* Native st.page_link styled as nav pills */
-.topnav-wrap div[data-testid="stPageLink"] {
+/* TOP NAVBAR — native st.page_link pills (no wrapper div) */
+div[data-testid="stPageLink"] {
   margin: 0 !important;
+  padding: 0 !important;
 }
-.topnav-wrap div[data-testid="stPageLink"] a {
-  display:flex !important;
-  align-items:center;
-  justify-content:center;
-  gap: 0.4rem;
-  padding: 0.55rem 0.9rem !important;
+div[data-testid="stPageLink"] a {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.4rem !important;
+  padding: 0.6rem 0.9rem !important;
   border-radius: 12px !important;
-  font-size: 0.82rem !important;
+  font-size: 0.84rem !important;
   font-weight: 600 !important;
   color: #64748b !important;
-  background: transparent !important;
-  border: 1px solid transparent !important;
+  background: rgba(255,255,255,0.75) !important;
+  border: 1px solid rgba(15,23,42,0.08) !important;
+  box-shadow: 0 4px 12px rgba(15,23,42,0.04) !important;
   text-decoration: none !important;
-  transition: all 0.18s ease;
-  white-space: nowrap;
+  transition: all 0.18s ease !important;
+  white-space: nowrap !important;
 }
-.topnav-wrap div[data-testid="stPageLink"] a:hover {
+div[data-testid="stPageLink"] a:hover {
   background: rgba(14,165,233,0.10) !important;
   color: #0ea5e9 !important;
-  border-color: rgba(14,165,233,0.25) !important;
+  border-color: rgba(14,165,233,0.30) !important;
 }
-.topnav-wrap div[data-testid="stPageLink"] a[aria-current="page"] {
-  background: #0ea5e9 !important;
+div[data-testid="stPageLink"] a[aria-current="page"] {
+  background: linear-gradient(120deg, #0ea5e9, #14b8a6) !important;
   color: #ffffff !important;
-  border-color: #0ea5e9 !important;
-  box-shadow: 0 4px 12px rgba(14,165,233,0.3) !important;
+  border-color: transparent !important;
+  box-shadow: 0 6px 16px -4px rgba(14,165,233,0.45) !important;
 }
-.topnav-wrap div[data-testid="stPageLink"] a[aria-current="page"] span,
-.topnav-wrap div[data-testid="stPageLink"] a[aria-current="page"] p {
+div[data-testid="stPageLink"] a[aria-current="page"] * {
   color: #ffffff !important;
 }
+div[data-testid="stPageLink"] a span[data-testid="stIconMaterial"] {
+  color: inherit !important;
+  font-size: 1.05rem !important;
+}
+
+/* Spacing under navbar */
+.nav-spacer { height: 0.4rem; }
 
 /* HERO */
 .hero {
@@ -474,10 +341,9 @@ html(f"""
 """)
 
 # ─────────────────────────────────────────────────────────────
-# TOP NAVBAR — native Streamlit routing
+# TOP NAVBAR — native Streamlit routing (no wrapper div)
 # ─────────────────────────────────────────────────────────────
-st.markdown('<div class="topnav-wrap">', unsafe_allow_html=True)
-nav_cols = st.columns(6)
+nav_cols = st.columns(6, gap="small")
 nav_items = [
     ("app.py", "Dashboard", ":material/home:"),
     ("pages/1_Predict.py", "Image Prediction", ":material/biotech:"),
@@ -489,7 +355,6 @@ nav_items = [
 for col, (path, label, ic) in zip(nav_cols, nav_items):
     with col:
         st.page_link(path, label=label, icon=ic, use_container_width=True)
-st.markdown('</div>', unsafe_allow_html=True)
 
 # ─────────────────────────────────────────────────────────────
 # SIDEBAR (with logout)
