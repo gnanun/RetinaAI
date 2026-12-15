@@ -4,6 +4,9 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from auth import require_login
+require_login()
+
 st.set_page_config(
     page_title="RetinaAI | Analytics",
     page_icon=":material/bar_chart:",
