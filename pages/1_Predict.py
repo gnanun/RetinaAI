@@ -10,9 +10,13 @@ import streamlit as st
 from config import IMAGE_SIZE, DR_CLASSES, DR_DESCRIPTIONS
 from utils.prediction import save_prediction
 from utils.report_generator import generate_pdf
-
 from auth import require_login
+
+# ─────────────────────────────────────────────────────────────
+# AUTH GATE
+# ─────────────────────────────────────────────────────────────
 require_login()
+
 st.set_page_config(
     page_title="RetinaAI | Image Prediction",
     page_icon=":material/biotech:",
@@ -21,7 +25,7 @@ st.set_page_config(
 )
 
 # ─────────────────────────────────────────────────────────────
-# SHARED LIGHT GLASS UI (identical to Dashboard)
+# SHARED LIGHT GLASS UI
 # ─────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
@@ -117,35 +121,46 @@ header[data-testid="stHeader"] { background: transparent !important; }
 }
 @keyframes pulseDot { 0%,100%{opacity:1;} 50%{opacity:0.45;} }
 
-/* TOP NAVBAR */
-.topnav {
-  display:flex; align-items:center; gap:0.4rem;
-  background: var(--surface);
-  backdrop-filter: blur(16px);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 0.4rem 0.6rem;
-  margin-bottom: 1.4rem;
-  box-shadow: var(--shadow);
-  flex-wrap: wrap;
+/* TOP NAVBAR — native st.page_link pills */
+div[data-testid="stPageLink"] {
+  margin: 0 !important;
+  padding: 0 !important;
 }
-.topnav a {
-  display:inline-flex; align-items:center; gap:0.45rem;
-  padding: 0.55rem 1rem;
-  border-radius: 12px;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--text-muted) !important;
+div[data-testid="stPageLink"] a {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.4rem !important;
+  padding: 0.6rem 0.9rem !important;
+  border-radius: 12px !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+  background: rgba(255,255,255,0.75) !important;
+  border: 1px solid rgba(15,23,42,0.08) !important;
+  box-shadow: 0 4px 12px rgba(15,23,42,0.04) !important;
   text-decoration: none !important;
-  transition: all 0.18s ease;
+  transition: all 0.18s ease !important;
+  white-space: nowrap !important;
 }
-.topnav a:hover { background: var(--accent-soft); color: var(--accent) !important; }
-.topnav a.active {
-  background: var(--accent);
+div[data-testid="stPageLink"] a:hover {
+  background: rgba(14,165,233,0.10) !important;
+  color: #0ea5e9 !important;
+  border-color: rgba(14,165,233,0.30) !important;
+}
+div[data-testid="stPageLink"] a[aria-current="page"] {
+  background: linear-gradient(120deg, #0ea5e9, #14b8a6) !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(14,165,233,0.3);
+  border-color: transparent !important;
+  box-shadow: 0 6px 16px -4px rgba(14,165,233,0.45) !important;
 }
-.topnav a svg { width:16px; height:16px; }
+div[data-testid="stPageLink"] a[aria-current="page"] * {
+  color: #ffffff !important;
+}
+div[data-testid="stPageLink"] a span[data-testid="stIconMaterial"] {
+  color: inherit !important;
+  font-size: 1.05rem !important;
+}
 
 /* PAGE HEADER / CARDS */
 .page-title {
@@ -153,6 +168,13 @@ header[data-testid="stHeader"] { background: transparent !important; }
   display:flex; align-items:center; gap:0.6rem; margin-bottom: 0.2rem;
 }
 .page-sub { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 1.4rem; }
+
+.section-title {
+  font-size: 1.15rem; font-weight: 700; color: var(--text);
+  display:flex; align-items:center; gap:0.6rem;
+  margin: 0.4rem 0 1rem; letter-spacing: -0.01em;
+}
+.section-title svg { color: var(--accent); }
 
 .card, .result-card {
   background: var(--surface);
@@ -187,7 +209,7 @@ header[data-testid="stHeader"] { background: transparent !important; }
 .footer-col a:hover { color: var(--accent); }
 .footer-bottom { display:flex; justify-content:space-between; padding-top: 1rem; font-size: 0.78rem; color: var(--text-muted); }
 
-/* Override Streamlit button / file uploader / progress / alert to match */
+/* Streamlit widget overrides */
 .stButton > button {
   background: linear-gradient(120deg, #0ea5e9, #14b8a6) !important;
   color: #fff !important;
@@ -196,16 +218,61 @@ header[data-testid="stHeader"] { background: transparent !important; }
   font-weight: 600 !important;
   padding: 0.6rem 1.4rem !important;
   box-shadow: 0 6px 18px -4px rgba(14,165,233,0.4) !important;
+  transition: transform 0.15s ease;
 }
 .stButton > button:hover { transform: translateY(-2px); }
+
+.stDownloadButton > button {
+  background: linear-gradient(120deg, #0ea5e9, #14b8a6) !important;
+  color: #fff !important;
+  border: none !important;
+  border-radius: 14px !important;
+  font-weight: 600 !important;
+  padding: 0.6rem 1.4rem !important;
+  box-shadow: 0 6px 18px -4px rgba(14,165,233,0.4) !important;
+}
+
 [data-testid="stFileUploader"] {
   background: var(--surface);
-  border: 1px dashed rgba(14,165,233,0.4);
+  border: 1px dashed rgba(14,165,233,0.45);
+  border-radius: 16px;
+  padding: 1rem;
+}
+[data-testid="stCameraInput"] {
+  background: var(--surface);
+  border: 1px dashed rgba(20,184,166,0.45);
   border-radius: 16px;
   padding: 1rem;
 }
 .stProgress > div > div > div { background: linear-gradient(90deg, #0ea5e9, #14b8a6) !important; }
 [data-testid="stAlert"] { border-radius: 14px !important; }
+
+/* Radio selector styling */
+div[role="radiogroup"] {
+  gap: 0.6rem !important;
+}
+div[role="radiogroup"] label {
+  background: rgba(255,255,255,0.8) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  padding: 0.5rem 1rem !important;
+  font-weight: 600 !important;
+  font-size: 0.86rem !important;
+  transition: all 0.18s ease;
+}
+div[role="radiogroup"] label:hover {
+  border-color: rgba(14,165,233,0.4) !important;
+  background: rgba(14,165,233,0.08) !important;
+}
+
+@media (max-width: 900px) {
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .footer-grid { grid-template-columns: 1fr; }
+  .footer-bottom { flex-direction: column; gap: 0.6rem; align-items: flex-start; }
+  .topbar { flex-direction: column; gap: 0.6rem; align-items: flex-start; }
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -222,6 +289,8 @@ ICONS = {
     "brain": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/></svg>',
     "info": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
     "history": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>',
+    "camera": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+    "upload": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>',
 }
 
 def icon(name, size=20):
@@ -234,30 +303,33 @@ def html(s):
 # ─────────────────────────────────────────────────────────────
 # HEADER + TOP NAVBAR
 # ─────────────────────────────────────────────────────────────
+user = st.session_state.get("user", "user")
 html(f"""
 <div class="topbar">
   <div class="topbar-left">{icon("eye", 22)} RetinaAI <span class="badge">Image Prediction</span></div>
   <div class="topbar-right">
-    <span class="chip"><span class="status-dot"></span>Model ready</span>
+    <span class="chip"><span class="status-dot"></span>{user}</span>
     <span class="chip">{icon("cpu", 15)} EfficientNetB0</span>
     <span class="chip">{icon("layers", 15)} 5 grades</span>
   </div>
 </div>
 """)
 
-html(f"""
-<div class="topnav">
-  <a href="/">{icon("home", 16)} Dashboard</a>
-  <a href="/Predict" class="active">{icon("microscope", 16)} Image Prediction</a>
-  <a href="/Analytics">{icon("bar_chart", 16)} Analytics</a>
-  <a href="/Model_Info">{icon("brain", 16)} Model Information</a>
-  <a href="/About">{icon("info", 16)} About Project</a>
-  <a href="/History">{icon("history", 16)} Prediction History</a>
-</div>
-""")
+nav_cols = st.columns(6, gap="small")
+nav_items = [
+    ("app.py", "Dashboard", ":material/home:"),
+    ("pages/1_Predict.py", "Image Prediction", ":material/biotech:"),
+    ("pages/2_Analytics.py", "Analytics", ":material/bar_chart:"),
+    ("pages/3_Model_Info.py", "Model Information", ":material/psychology:"),
+    ("pages/4_About.py", "About Project", ":material/info:"),
+    ("pages/5_History.py", "Prediction History", ":material/history:"),
+]
+for col, (path, label, ic) in zip(nav_cols, nav_items):
+    with col:
+        st.page_link(path, label=label, icon=ic, use_container_width=True)
 
 # ─────────────────────────────────────────────────────────────
-# SIDEBAR
+# SIDEBAR (with logout)
 # ─────────────────────────────────────────────────────────────
 with st.sidebar:
     html(f"""
@@ -271,6 +343,12 @@ with st.sidebar:
     st.page_link("pages/3_Model_Info.py", label="Model Information", icon=":material/psychology:")
     st.page_link("pages/4_About.py", label="About Project", icon=":material/info:")
     st.page_link("pages/5_History.py", label="Prediction History", icon=":material/history:")
+    st.divider()
+    st.caption(f"Signed in as **{user}**")
+    if st.button("Log out", use_container_width=True):
+        st.session_state.logged_in = False
+        st.session_state.user = ""
+        st.rerun()
 
 # ─────────────────────────────────────────────────────────────
 # PAGE CONTENT
@@ -285,24 +363,49 @@ def get_model():
     return load_model(MODEL_PATH)
 
 html(f'<div class="page-title">{icon("microscope", 28)} Retinal Image Analysis</div>')
-html('<div class="page-sub">Upload a retinal fundus image for experimental DR classification.</div>')
+html('<div class="page-sub">Upload a retinal fundus image or capture one with your camera for experimental DR classification.</div>')
 
-uploaded_file = st.file_uploader(
-    "Upload retinal image", type=["jpg", "jpeg", "png"]
+# ─────────────────────────────────────────────────────────────
+# IMAGE SOURCE SELECTOR — File upload OR Camera capture
+# ─────────────────────────────────────────────────────────────
+source = st.radio(
+    "Choose image source",
+    ["Upload from file", "Take a photo"],
+    horizontal=True,
+    label_visibility="collapsed"
 )
 
+uploaded_file = None
+source_name = "image.jpg"
+
+if source == "Upload from file":
+    uploaded_file = st.file_uploader(
+        "Drag & drop or browse a retinal image",
+        type=["jpg", "jpeg", "png"]
+    )
+    if uploaded_file:
+        source_name = uploaded_file.name
+else:
+    uploaded_file = st.camera_input("Take a photo of the retinal image")
+    if uploaded_file:
+        source_name = "camera_capture.jpg"
+
+# ─────────────────────────────────────────────────────────────
+# PROCESS IMAGE (same flow for file & camera)
+# ─────────────────────────────────────────────────────────────
 if uploaded_file:
     image = Image.open(uploaded_file).convert("RGB")
     left, right = st.columns(2)
 
     with left:
-        html(f'<div class="card"><h3>{icon("eye", 18)} Uploaded Image</h3>')
+        html(f'<div class="card"><h3>{icon("eye", 18)} Selected Image</h3>')
         st.image(image, use_container_width=True)
         st.markdown("</div>", unsafe_allow_html=True)
 
     with right:
         html(f'<div class="card"><h3>{icon("info", 18)} Image Information</h3>')
-        st.write("**Filename:**", uploaded_file.name)
+        st.write("**Source:**", "Camera capture" if source == "Take a photo" else "File upload")
+        st.write("**Filename:**", source_name)
         st.write("**Dimensions:**", f"{image.width} × {image.height}")
         st.markdown("</div>", unsafe_allow_html=True)
 
@@ -318,10 +421,10 @@ if uploaded_file:
         grade = DR_CLASSES[predicted_index]
         confidence = float(probabilities[predicted_index])
 
-        save_prediction(uploaded_file.name, grade, confidence)
+        save_prediction(source_name, grade, confidence)
 
         st.divider()
-        html(f'<div class="section-title">{icon("chart", 20)} Analysis Result</div>')
+        html(f'<div class="section-title">{icon("bar_chart", 20)} Analysis Result</div>')
 
         st.success(f"Predicted Grade: {grade}")
         st.metric("Model Confidence", f"{confidence * 100:.2f}%")
@@ -351,7 +454,7 @@ if uploaded_file:
             st.progress(float(probability))
 
         pdf = generate_pdf(
-            uploaded_file.name, grade, probabilities, DR_CLASSES
+            source_name, grade, probabilities, DR_CLASSES
         )
         st.download_button(
             "Download Prediction Report",
