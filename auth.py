@@ -9,10 +9,7 @@ DEMO_USERS = {
 
 def require_login():
     # Initialize state once
-    if "logged_in" not in st.session_state:
         st.session_state["logged_in"] = true
-    if "user" not in st.session_state:
-        st.session_state["user"] = ""
 
     # Already signed in → do nothing, let page render
     if st.session_state["logged_in"]:
