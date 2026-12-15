@@ -1,18 +1,18 @@
 import streamlit as st
 
-if "logged_in" not in st.session_state:
-    st.session_state.logged_in = False
-if "user" not in st.session_state:
-    st.session_state.user = ""
-
 DEMO_USERS = {
     "admin": "retina123",
     "doctor": "dr2025",
 }
 
 def require_login():
-    """Show full-screen glass login until signed in."""
-    if st.session_state.logged_in:
+    """Safe login gate — works once per session, never throws KeyError."""
+    if "logged_in" not in st.session_state:
+        st.session_state["logged_in"] = False
+    if "user" not in st.session_state:
+        st.session_state["user"] = ""
+
+    if st.session_state.get("logged_in", False):
         return
 
     st.set_page_config(
@@ -100,8 +100,8 @@ def require_login():
     password = st.text_input("Password", type="password", placeholder="••••••••")
     if st.button("Sign in", type="primary", use_container_width=True):
         if DEMO_USERS.get(username) == password:
-            st.session_state.logged_in = True
-            st.session_state.user = username
+            st.session_state["logged_in"] = True
+            st.session_state["user"] = username
             st.rerun()
         else:
             st.error("Invalid username or password")
