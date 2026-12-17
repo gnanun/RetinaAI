@@ -1,18 +1,24 @@
-import os
+import json
 import textwrap
+from datetime import date
 import pandas as pd
 import streamlit as st
 
-from auth import require_login
+from config import DR_CLASSES
+from utils.history_manager import (
+    delete_screening,
+    get_screening_history,
+    read_screening_report,
+)
+from utils.navigation import render_top_navigation
 
 
 st.set_page_config(
     page_title="RetinaAI | Prediction History",
     page_icon=":material/history:",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
-require_login()
 # ─────────────────────────────────────────────────────────────
 # SHARED LIGHT GLASS UI
 # ─────────────────────────────────────────────────────────────
@@ -46,7 +52,12 @@ st.markdown("""
 .block-container {
   padding-top: 1rem !important;
   padding-bottom: 2rem !important;
-  max-width: 1280px !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+section[data-testid="stSidebar"],
+[data-testid="stSidebarCollapsedControl"] {
+  display: none !important;
 }
 header[data-testid="stHeader"] { background: transparent !important; }
 [data-testid="stToolbar"] { display: none !important; }
@@ -56,9 +67,6 @@ header[data-testid="stHeader"] { background: transparent !important; }
   background: rgba(255,255,255,0.92) !important;
   backdrop-filter: blur(18px);
   border-right: 1px solid var(--border);
-  display: block !important;
-  visibility: visible !important;
-  min-width: 260px !important;
 }
 [data-testid="stSidebar"] * { color: var(--text) !important; }
 [data-testid="stSidebar"] a {
@@ -283,58 +291,74 @@ html(f"""
 <div class="topbar">
   <div class="topbar-left">{icon("eye", 22)} RetinaAI <span class="badge">History</span></div>
   <div class="topbar-right">
-    <span class="chip"><span class="status-dot"></span>Model ready</span>
+    <span class="chip"><span class="status-dot"></span>Classifier artifact</span>
     <span class="chip">{icon("cpu", 15)} EfficientNetB0</span>
     <span class="chip">{icon("layers", 15)} 5 grades</span>
   </div>
 </div>
 """)
 
-html(f"""
-<div class="topnav">
-  <a href="/">{icon("home", 16)} Dashboard</a>
-  <a href="/Predict">{icon("microscope", 16)} Image Prediction</a>
-  <a href="/Analytics">{icon("bar_chart", 16)} Analytics</a>
-  <a href="/Model_Info">{icon("brain", 16)} Model Information</a>
-  <a href="/About">{icon("info", 16)} About Project</a>
-  <a href="/History" class="active">{icon("history", 16)} Prediction History</a>
-</div>
-""")
-
-# ─────────────────────────────────────────────────────────────
-# SIDEBAR
-# ─────────────────────────────────────────────────────────────
-with st.sidebar:
-    html(f"""
-    <div class="sb-brand">{icon("eye", 26)} RetinaAI</div>
-    <div class="sb-sub">AI-Powered Retinal Analysis</div>
-    """)
-    st.divider()
-    st.page_link("app.py", label="Dashboard", icon=":material/home:")
-    st.page_link("pages/1_Predict.py", label="Image Prediction", icon=":material/biotech:")
-    st.page_link("pages/2_Analytics.py", label="Analytics", icon=":material/bar_chart:")
-    st.page_link("pages/3_Model_Info.py", label="Model Information", icon=":material/psychology:")
-    st.page_link("pages/4_About.py", label="About Project", icon=":material/info:")
-    st.page_link("pages/5_History.py", label="Prediction History", icon=":material/history:")
+render_top_navigation("Prediction History")
 
 # ─────────────────────────────────────────────────────────────
 # PAGE CONTENT
 # ─────────────────────────────────────────────────────────────
 html(f'<div class="page-title">{icon("history", 28)} Prediction History</div>')
-html('<div class="page-sub">All past model predictions recorded in this session.</div>')
-
-history_file = os.path.join(
-    os.path.dirname(os.path.dirname(__file__)),
-    "prediction_history.csv"
+html(
+    '<div class="page-sub">Your saved screening records. Generated PDF reports '
+    'contain the original and enhanced images and are stored locally.</div>'
 )
 
-if os.path.exists(history_file):
-    history = pd.read_csv(history_file)
+user_id = "local"
+search_column, grade_column, date_column = st.columns([2, 1, 1])
+with search_column:
+    search_text = st.text_input("Search by image filename")
+with grade_column:
+    selected_grade = st.selectbox("Filter by grade", ["All grades", *DR_CLASSES])
+with date_column:
+    filter_by_date = st.checkbox("Filter by date")
+
+start_date = end_date = None
+if filter_by_date:
+    date_start_column, date_end_column = st.columns(2)
+    with date_start_column:
+        start_value = st.date_input("From", value=date.today())
+    with date_end_column:
+        end_value = st.date_input("Through", value=date.today())
+    if start_value > end_value:
+        st.error("The start date must be on or before the end date.")
+    else:
+        start_date, end_date = start_value.isoformat(), end_value.isoformat()
+
+records = []
+if not filter_by_date or (start_date and end_date):
+    records = get_screening_history(
+        user_id,
+        start_date=start_date,
+        end_date=end_date,
+        predicted_grade=None if selected_grade == "All grades" else selected_grade,
+        search=search_text or None,
+    )
+
+if records:
+    history = pd.DataFrame(
+        [
+            {
+                "Date": record["created_at"],
+                "Image": record["image_name"],
+                "Predicted Grade": record["predicted_grade"],
+                "Confidence (%)": round(record["confidence"] * 100, 2),
+                "Image Quality": record["quality_status"],
+                "Model Version": record["model_version"],
+            }
+            for record in records
+        ]
+    )
 
     html(f"""
     <div class="metric-card">
       <div class="metric-top"><div class="metric-icon">{icon("activity", 19)}</div></div>
-      <div class="metric-label">Total Predictions</div>
+      <div class="metric-label">Matching Screenings</div>
       <div class="metric-value">{len(history)}</div>
     </div>
     """)
@@ -352,8 +376,53 @@ if os.path.exists(history_file):
         "Download History CSV",
         history.to_csv(index=False),
         file_name="retinaai_prediction_history.csv",
-        mime="text/csv"
+        mime="text/csv",
+        key="download_screening_history",
     )
+    for record in records:
+        with st.expander(
+            f"{record['created_at'][:19]} · {record['predicted_grade']} · "
+            f"{record['screening_id'][:8]}"
+        ):
+            st.write("**Image:**", record["image_name"])
+            st.write("**Model version:**", record["model_version"])
+            st.write("**Image quality:**", record["quality_status"])
+            if record["probabilities_json"]:
+                probabilities = json.loads(record["probabilities_json"])
+                st.dataframe(
+                    [
+                        {
+                            "DR grade": grade,
+                            "Probability (%)": round(probability * 100, 2),
+                        }
+                        for grade, probability in zip(DR_CLASSES, probabilities)
+                    ],
+                    hide_index=True,
+                    use_container_width=True,
+                )
+            st.caption("Model outputs are experimental and are not medical diagnoses.")
+            if record["report_path"]:
+                try:
+                    report_data = read_screening_report(
+                        user_id,
+                        record["screening_id"],
+                    )
+                except FileNotFoundError:
+                    st.warning("The saved report file is no longer available.")
+                else:
+                    st.download_button(
+                        "Download screening report",
+                        report_data,
+                        file_name=f"RetinaAI_{record['screening_id']}.pdf",
+                        mime="application/pdf",
+                        key=f"download_report_{record['screening_id']}",
+                    )
+            if st.button(
+                "Delete screening",
+                key=f"delete_screening_{record['screening_id']}",
+            ):
+                if delete_screening(user_id, record["screening_id"]):
+                    st.rerun()
 else:
     html(f"""
     <div class="empty-card">

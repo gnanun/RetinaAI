@@ -1,16 +1,15 @@
 import textwrap
 import streamlit as st
+from utils.navigation import render_top_navigation
 
-from auth import require_login
 
 
 st.set_page_config(
     page_title="RetinaAI | About Project",
     page_icon=":material/info:",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
-require_login()
 # ─────────────────────────────────────────────────────────────
 # SHARED LIGHT GLASS UI
 # ─────────────────────────────────────────────────────────────
@@ -44,7 +43,12 @@ st.markdown("""
 .block-container {
   padding-top: 1rem !important;
   padding-bottom: 2rem !important;
-  max-width: 1280px !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+section[data-testid="stSidebar"],
+[data-testid="stSidebarCollapsedControl"] {
+  display: none !important;
 }
 header[data-testid="stHeader"] { background: transparent !important; }
 [data-testid="stToolbar"] { display: none !important; }
@@ -54,9 +58,6 @@ header[data-testid="stHeader"] { background: transparent !important; }
   background: rgba(255,255,255,0.92) !important;
   backdrop-filter: blur(18px);
   border-right: 1px solid var(--border);
-  display: block !important;
-  visibility: visible !important;
-  min-width: 260px !important;
 }
 [data-testid="stSidebar"] * { color: var(--text) !important; }
 [data-testid="stSidebar"] a {
@@ -260,39 +261,14 @@ html(f"""
 <div class="topbar">
   <div class="topbar-left">{icon("eye", 22)} RetinaAI <span class="badge">About</span></div>
   <div class="topbar-right">
-    <span class="chip"><span class="status-dot"></span>Model ready</span>
+    <span class="chip"><span class="status-dot"></span>Classifier artifact</span>
     <span class="chip">{icon("cpu", 15)} EfficientNetB0</span>
     <span class="chip">{icon("layers", 15)} 5 grades</span>
   </div>
 </div>
 """)
 
-html(f"""
-<div class="topnav">
-  <a href="/">{icon("home", 16)} Dashboard</a>
-  <a href="/Predict">{icon("microscope", 16)} Image Prediction</a>
-  <a href="/Analytics">{icon("bar_chart", 16)} Analytics</a>
-  <a href="/Model_Info">{icon("brain", 16)} Model Information</a>
-  <a href="/About" class="active">{icon("info", 16)} About Project</a>
-  <a href="/History">{icon("history", 16)} Prediction History</a>
-</div>
-""")
-
-# ─────────────────────────────────────────────────────────────
-# SIDEBAR
-# ─────────────────────────────────────────────────────────────
-with st.sidebar:
-    html(f"""
-    <div class="sb-brand">{icon("eye", 26)} RetinaAI</div>
-    <div class="sb-sub">AI-Powered Retinal Analysis</div>
-    """)
-    st.divider()
-    st.page_link("app.py", label="Dashboard", icon=":material/home:")
-    st.page_link("pages/1_Predict.py", label="Image Prediction", icon=":material/biotech:")
-    st.page_link("pages/2_Analytics.py", label="Analytics", icon=":material/bar_chart:")
-    st.page_link("pages/3_Model_Info.py", label="Model Information", icon=":material/psychology:")
-    st.page_link("pages/4_About.py", label="About Project", icon=":material/info:")
-    st.page_link("pages/5_History.py", label="Prediction History", icon=":material/history:")
+render_top_navigation("About Project")
 
 # ─────────────────────────────────────────────────────────────
 # PAGE CONTENT
@@ -304,7 +280,7 @@ html('<div class="page-sub">AI-Based Diabetic Retinopathy Detection — academic
 html(f"""
 <div class="card">
   <h3>{icon("target", 18)} Overview</h3>
-  <p>RetinaAI is an academic mini-project that uses deep learning to classify diabetic retinopathy from retinal fundus images.</p>
+  <p>RetinaAI is an academic research prototype intended to explore diabetic-retinopathy classification from retinal fundus images. Clinical validity has not been established.</p>
 </div>
 """)
 
@@ -313,9 +289,9 @@ d1, d2 = st.columns(2)
 with d1:
     html(f"""
     <div class="card">
-      <h3>{icon("database", 18)} Datasets</h3>
-      <div class="list-item">{icon("check", 16)} DDR Dataset</div>
-      <div class="list-item">{icon("check", 16)} IDRiD Dataset</div>
+      <h3>{icon("database", 18)} Target Datasets</h3>
+      <div class="list-item">{icon("check", 16)} DDR (not included in this repository)</div>
+      <div class="list-item">{icon("check", 16)} IDRiD (not included in this repository)</div>
     </div>
     """)
 with d2:
@@ -323,7 +299,7 @@ with d2:
     <div class="card">
       <h3>{icon("cpu", 18)} Deep Learning Model</h3>
       <div class="list-item">{icon("check", 16)} EfficientNetB0</div>
-      <div class="list-item">{icon("check", 16)} ImageNet pretrained weights</div>
+      <div class="list-item">{icon("check", 16)} Pretrained-weight source not recorded</div>
       <div class="list-item">{icon("check", 16)} Transfer learning</div>
       <div class="list-item">{icon("check", 16)} Five-class classification</div>
     </div>
@@ -356,6 +332,13 @@ html(f"""
 </div>
 """)
 
+html(f"""
+<div class="card">
+  <h3>{icon("info", 18)} Current Limitations</h3>
+  <p>A validated fundus-versus-non-fundus detector is not configured, so prediction is disabled. The supplied DDR and IDRiD datasets are not present in this repository. Vessel segmentation and lesion detection need separate validated weights. All outputs are research-only and not medical diagnoses.</p>
+</div>
+""")
+
 # ─────────────────────────────────────────────────────────────
 # FOOTER
 # ─────────────────────────────────────────────────────────────
@@ -364,7 +347,7 @@ html(f"""
   <div class="footer-grid">
     <div>
       <div class="footer-brand">{icon("eye", 20)} RetinaAI</div>
-      <div class="footer-desc">AI-Based Diabetic Retinopathy Detection. Analyze retinal fundus images with a deep learning model built on EfficientNetB0.</div>
+      <div class="footer-desc">Academic research prototype for retinal image analysis. Clinical validity has not been established.</div>
     </div>
     <div class="footer-col">
       <h4>Product</h4>

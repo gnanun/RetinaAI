@@ -1,19 +1,24 @@
-import os
 import textwrap
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from auth import require_login
+from config import DR_CLASSES, METRICS_PATH
+from utils.model_artifacts import (
+    load_confusion_matrix,
+    load_evaluation_metrics,
+    load_model_metadata,
+    load_training_history,
+)
+from utils.navigation import render_top_navigation
 
 
 st.set_page_config(
     page_title="RetinaAI | Analytics",
     page_icon=":material/bar_chart:",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
-require_login()
 # ─────────────────────────────────────────────────────────────
 # SHARED LIGHT GLASS UI
 # ─────────────────────────────────────────────────────────────
@@ -47,7 +52,12 @@ st.markdown("""
 .block-container {
   padding-top: 1rem !important;
   padding-bottom: 2rem !important;
-  max-width: 1280px !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+section[data-testid="stSidebar"],
+[data-testid="stSidebarCollapsedControl"] {
+  display: none !important;
 }
 header[data-testid="stHeader"] { background: transparent !important; }
 [data-testid="stToolbar"] { display: none !important; }
@@ -57,9 +67,6 @@ header[data-testid="stHeader"] { background: transparent !important; }
   background: rgba(255,255,255,0.92) !important;
   backdrop-filter: blur(18px);
   border-right: 1px solid var(--border);
-  display: block !important;
-  visibility: visible !important;
-  min-width: 260px !important;
 }
 [data-testid="stSidebar"] * { color: var(--text) !important; }
 [data-testid="stSidebar"] a {
@@ -250,39 +257,14 @@ html(f"""
 <div class="topbar">
   <div class="topbar-left">{icon("eye", 22)} RetinaAI <span class="badge">Analytics</span></div>
   <div class="topbar-right">
-    <span class="chip"><span class="status-dot"></span>Model ready</span>
+    <span class="chip"><span class="status-dot"></span>Classifier artifact</span>
     <span class="chip">{icon("cpu", 15)} EfficientNetB0</span>
     <span class="chip">{icon("layers", 15)} 5 grades</span>
   </div>
 </div>
 """)
 
-html(f"""
-<div class="topnav">
-  <a href="/">{icon("home", 16)} Dashboard</a>
-  <a href="/Predict">{icon("microscope", 16)} Image Prediction</a>
-  <a href="/Analytics" class="active">{icon("bar_chart", 16)} Analytics</a>
-  <a href="/Model_Info">{icon("brain", 16)} Model Information</a>
-  <a href="/About">{icon("info", 16)} About Project</a>
-  <a href="/History">{icon("history", 16)} Prediction History</a>
-</div>
-""")
-
-# ─────────────────────────────────────────────────────────────
-# SIDEBAR
-# ─────────────────────────────────────────────────────────────
-with st.sidebar:
-    html(f"""
-    <div class="sb-brand">{icon("eye", 26)} RetinaAI</div>
-    <div class="sb-sub">AI-Powered Retinal Analysis</div>
-    """)
-    st.divider()
-    st.page_link("app.py", label="Dashboard", icon=":material/home:")
-    st.page_link("pages/1_Predict.py", label="Image Prediction", icon=":material/biotech:")
-    st.page_link("pages/2_Analytics.py", label="Analytics", icon=":material/bar_chart:")
-    st.page_link("pages/3_Model_Info.py", label="Model Information", icon=":material/psychology:")
-    st.page_link("pages/4_About.py", label="About Project", icon=":material/info:")
-    st.page_link("pages/5_History.py", label="Prediction History", icon=":material/history:")
+render_top_navigation("Analytics")
 
 # ─────────────────────────────────────────────────────────────
 # PAGE CONTENT
@@ -290,41 +272,90 @@ with st.sidebar:
 html(f'<div class="page-title">{icon("bar_chart", 28)} Model Analytics</div>')
 html('<div class="page-sub">Performance of the trained EfficientNetB0 model.</div>')
 
-results = "/content/drive/MyDrive/DIABETIC RETINOPATHY/DR_PROJECT_RESULTS"
+metrics = load_evaluation_metrics()
+metadata = load_model_metadata()
+if metrics:
+    metric_labels = {
+        "accuracy": "Stored accuracy",
+        "balanced_accuracy": "Balanced accuracy",
+        "precision_macro": "Macro precision",
+        "recall_macro": "Macro recall",
+        "sensitivity_macro": "Macro sensitivity",
+        "specificity_macro": "Macro specificity",
+        "f1_macro": "Macro F1",
+        "f1_weighted": "Weighted F1",
+        "quadratic_weighted_kappa": "Quadratic weighted kappa",
+        "test_loss": "Stored test loss",
+    }
+    available_metrics = [
+        (metric_labels[key], value, key)
+        for key, value in metrics.items()
+        if key in metric_labels and isinstance(value, (int, float))
+    ]
+    for row_start in range(0, len(available_metrics), 3):
+        metric_columns = st.columns(3)
+        for column, (label, value, key) in zip(
+            metric_columns,
+            available_metrics[row_start : row_start + 3],
+        ):
+            if (
+                key
+                in {
+                    "accuracy",
+                    "balanced_accuracy",
+                    "precision_macro",
+                    "recall_macro",
+                    "sensitivity_macro",
+                    "specificity_macro",
+                    "f1_macro",
+                    "f1_weighted",
+                }
+                and 0 <= float(value) <= 1
+            ):
+                rendered_value = f"{float(value) * 100:.2f}%"
+            else:
+                rendered_value = f"{float(value):.4f}"
+            with column:
+                html(f"""
+                <div class="metric-card">
+                  <div class="metric-label">{label}</div>
+                  <div class="metric-value">{rendered_value}</div>
+                </div>
+                """)
+    source_split = metadata.get("evaluation_split") if metadata else None
+    dataset_name = metadata.get("dataset") if metadata else None
+    if source_split or dataset_name:
+        st.caption(
+            f"Artifact: {METRICS_PATH.name} · "
+            f"Split: {source_split or 'unspecified'} · "
+            f"Dataset: {dataset_name or 'unspecified'}"
+        )
+    else:
+        st.warning(
+            f"Metrics loaded from {METRICS_PATH.name}; dataset and evaluation-split "
+            "provenance are not recorded in the available artifact."
+        )
+    class_metrics = metrics.get("class_metrics")
+    if isinstance(class_metrics, dict) and class_metrics:
+        st.subheader("Class-wise evaluation")
+        class_report = pd.DataFrame.from_dict(class_metrics, orient="index")
+        for column in ("precision", "recall", "sensitivity", "specificity", "f1"):
+            if column in class_report:
+                class_report[column] = class_report[column] * 100
+        st.dataframe(class_report, use_container_width=True)
+else:
+    st.info(f"No evaluation metrics are available at {METRICS_PATH}.")
 
-c1, c2, c3 = st.columns(3)
-with c1:
-    html(f"""
-    <div class="metric-card">
-      <div class="metric-top"><div class="metric-icon">{icon("target", 19)}</div></div>
-      <div class="metric-label">Test Accuracy</div>
-      <div class="metric-value">56.29<span style="font-size:1.1rem;font-weight:600;color:#64748b;">%</span></div>
-    </div>
-    """)
-with c2:
-    html(f"""
-    <div class="metric-card">
-      <div class="metric-top"><div class="metric-icon">{icon("activity", 19)}</div></div>
-      <div class="metric-label">Macro F1-score</div>
-      <div class="metric-value">38.79<span style="font-size:1.1rem;font-weight:600;color:#64748b;">%</span></div>
-    </div>
-    """)
-with c3:
-    html(f"""
-    <div class="metric-card">
-      <div class="metric-top"><div class="metric-icon">{icon("layers", 19)}</div></div>
-      <div class="metric-label">Weighted F1-score</div>
-      <div class="metric-value">50.83<span style="font-size:1.1rem;font-weight:600;color:#64748b;">%</span></div>
-    </div>
-    """)
-
-path = os.path.join(results, "confusion_matrix.csv")
-if os.path.exists(path):
-    cm = pd.read_csv(path, index_col=0)
+matrix = load_confusion_matrix()
+if matrix is not None:
     html(f'<div class="card"><h3>{icon("grid", 18)} Confusion Matrix</h3>')
     fig = px.imshow(
-        cm, text_auto=True, color_continuous_scale="Blues",
-        labels={"x": "Predicted Grade", "y": "Actual Grade", "color": "Images"}
+        matrix,
+        x=DR_CLASSES,
+        y=DR_CLASSES,
+        text_auto=True,
+        color_continuous_scale="Blues",
+        labels={"x": "Predicted grade", "y": "Actual grade", "color": "Images"},
     )
     fig.update_layout(
         template="plotly_white",
@@ -335,9 +366,51 @@ if os.path.exists(path):
     st.plotly_chart(fig, use_container_width=True)
     st.markdown("</div>", unsafe_allow_html=True)
 else:
-    st.warning("Confusion matrix file not found.")
+    st.info("A valid five-class confusion matrix is not available.")
 
-st.caption("Metrics are from the current model evaluation.")
+training_history = load_training_history()
+if training_history:
+    for metric, title in (
+        ("accuracy", "Training and validation accuracy"),
+        ("loss", "Training and validation loss"),
+    ):
+        chart_rows = []
+        epoch_offset = 0
+        for phase in ("head_training", "fine_tuning"):
+            phase_history = training_history.get(phase) or {}
+            training_values = phase_history.get(metric, [])
+            validation_values = phase_history.get(f"val_{metric}", [])
+            for label, values in (
+                ("Training", training_values),
+                ("Validation", validation_values),
+            ):
+                chart_rows.extend(
+                    {
+                        "Epoch": epoch_offset + index + 1,
+                        "Metric": f"{phase.replace('_', ' ').title()} · {label}",
+                        "Value": value,
+                    }
+                    for index, value in enumerate(values)
+                )
+            epoch_offset += max(len(training_values), len(validation_values))
+        if chart_rows:
+            st.subheader(title)
+            fig = px.line(
+                pd.DataFrame(chart_rows),
+                x="Epoch",
+                y="Value",
+                color="Metric",
+                markers=True,
+            )
+            fig.update_layout(
+                template="plotly_white",
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(family="Inter", color="#0f172a"),
+            )
+            st.plotly_chart(fig, use_container_width=True)
+else:
+    st.info("Training and validation curves are unavailable until training logs are saved.")
 
 # ─────────────────────────────────────────────────────────────
 # FOOTER

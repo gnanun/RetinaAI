@@ -1,15 +1,18 @@
 import textwrap
 import streamlit as st
-from auth import require_login
+from config import METRICS_PATH
+from utils.model_artifacts import load_evaluation_metrics, load_model_metadata
+from utils.navigation import render_top_navigation
 
 st.set_page_config(
     page_title="RetinaAI | Dashboard",
     page_icon=":material/visibility:",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
-require_login()
+evaluation_metrics = load_evaluation_metrics()
+model_metadata = load_model_metadata()
 
 # ─────────────────────────────────────────────────────────────
 # GLOBAL STYLES
@@ -45,7 +48,12 @@ st.markdown("""
 .block-container {
   padding-top: 1rem !important;
   padding-bottom: 2rem !important;
-  max-width: 1280px !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+section[data-testid="stSidebar"],
+[data-testid="stSidebarCollapsedControl"] {
+  display: none !important;
 }
 header[data-testid="stHeader"] { background: transparent !important; }
 [data-testid="stToolbar"] { display: none !important; }
@@ -55,9 +63,6 @@ header[data-testid="stHeader"] { background: transparent !important; }
   background: rgba(255,255,255,0.92) !important;
   backdrop-filter: blur(18px);
   border-right: 1px solid var(--border);
-  display: block !important;
-  visibility: visible !important;
-  min-width: 260px !important;
 }
 [data-testid="stSidebar"] * { color: var(--text) !important; }
 [data-testid="stSidebar"] a {
@@ -320,14 +325,13 @@ def html(s):
 # ─────────────────────────────────────────────────────────────
 # HEADER (with signed-in user chip)
 # ─────────────────────────────────────────────────────────────
-user = st.session_state.get("user", "user")
 html(f"""
 <div class="topbar">
   <div class="topbar-left">
     {icon("eye", 22)} RetinaAI <span class="badge">Dashboard</span>
   </div>
   <div class="topbar-right">
-    <span class="chip"><span class="status-dot"></span>{user}</span>
+    <span class="chip"><span class="status-dot"></span>Local application</span>
     <span class="chip">{icon("cpu", 15)} EfficientNetB0</span>
     <span class="chip">{icon("layers", 15)} 5 grades</span>
   </div>
@@ -337,40 +341,7 @@ html(f"""
 # ─────────────────────────────────────────────────────────────
 # TOP NAVBAR — native Streamlit routing (no wrapper div)
 # ─────────────────────────────────────────────────────────────
-nav_cols = st.columns(6, gap="small")
-nav_items = [
-    ("app.py", "Dashboard", ":material/home:"),
-    ("pages/1_Predict.py", "Image Prediction", ":material/biotech:"),
-    ("pages/2_Analytics.py", "Analytics", ":material/bar_chart:"),
-    ("pages/3_Model_Info.py", "Model Information", ":material/psychology:"),
-    ("pages/4_About.py", "About Project", ":material/info:"),
-    ("pages/5_History.py", "Prediction History", ":material/history:"),
-]
-for col, (path, label, ic) in zip(nav_cols, nav_items):
-    with col:
-        st.page_link(path, label=label, icon=ic, use_container_width=True)
-
-# ─────────────────────────────────────────────────────────────
-# SIDEBAR (with logout)
-# ─────────────────────────────────────────────────────────────
-with st.sidebar:
-    html(f"""
-    <div class="sb-brand">{icon("eye", 26)} RetinaAI</div>
-    <div class="sb-sub">AI-Powered Retinal Analysis</div>
-    """)
-    st.divider()
-    st.page_link("app.py", label="Dashboard", icon=":material/home:")
-    st.page_link("pages/1_Predict.py", label="Image Prediction", icon=":material/biotech:")
-    st.page_link("pages/2_Analytics.py", label="Analytics", icon=":material/bar_chart:")
-    st.page_link("pages/3_Model_Info.py", label="Model Information", icon=":material/psychology:")
-    st.page_link("pages/4_About.py", label="About Project", icon=":material/info:")
-    st.page_link("pages/5_History.py", label="Prediction History", icon=":material/history:")
-    st.divider()
-    st.caption(f"Signed in as **{user}**")
-    if st.button("Log out", use_container_width=True):
-        st.session_state.logged_in = False
-        st.session_state.user = ""
-        st.rerun()
+render_top_navigation("Dashboard")
 
 # ─────────────────────────────────────────────────────────────
 # HERO
@@ -398,12 +369,23 @@ with c1:
     </div>
     """)
 with c2:
+    accuracy = evaluation_metrics.get("accuracy") if evaluation_metrics else None
+    accuracy_display = (
+        f"{float(accuracy) * 100:.2f}"
+        if isinstance(accuracy, (int, float)) and 0 <= float(accuracy) <= 1
+        else "Unavailable"
+    )
+    accuracy_note = (
+        "Stored metric; dataset and split provenance unavailable"
+        if accuracy is not None
+        else f"No metrics artifact at {METRICS_PATH.name}"
+    )
     html(f"""
     <div class="metric-card" style="animation-delay:0.15s;">
       <div class="metric-top"><div class="metric-icon">{icon("target", 19)}</div></div>
-      <div class="metric-label">Test Accuracy</div>
-      <div class="metric-value">56.29<span style="font-size:1.1rem;font-weight:600;color:#64748b;">%</span></div>
-      <div class="metric-sub">On held-out test set</div>
+      <div class="metric-label">Stored Accuracy</div>
+      <div class="metric-value">{accuracy_display}{'%' if accuracy_display != 'Unavailable' else ''}</div>
+      <div class="metric-sub">{accuracy_note}</div>
     </div>
     """)
 with c3:
@@ -419,35 +401,22 @@ with c3:
 # ─────────────────────────────────────────────────────────────
 # CLASS DISTRIBUTION
 # ─────────────────────────────────────────────────────────────
-html(f'<div class="section-title" style="margin-top:1.6rem;">{icon("activity", 20)} Class Distribution</div>')
-
-dist_data = [
-    ("No DR", 40, "#0ea5e9"),
-    ("Mild DR", 12, "#38bdf8"),
-    ("Moderate DR", 26, "#14b8a6"),
-    ("Severe DR", 14, "#22c55e"),
-    ("Proliferative DR", 8, "#f59e0b"),
-]
-
-rows = ""
-for label, val, color in dist_data:
-    rows += (
-        f'<div class="dist-row">'
-        f'<div class="dist-label">{label}</div>'
-        f'<div class="dist-track"><div class="dist-fill" style="width:{val}%;background:{color};"></div></div>'
-        f'<div class="dist-val">{val}%</div>'
-        f'</div>'
+html(f'<div class="section-title" style="margin-top:1.6rem;">{icon("activity", 20)} Dataset Status</div>')
+class_distribution = model_metadata.get("class_distribution") if model_metadata else None
+if isinstance(class_distribution, dict) and class_distribution:
+    st.dataframe(
+        [
+            {"DR grade": label, "Training images": count}
+            for label, count in class_distribution.items()
+        ],
+        hide_index=True,
+        use_container_width=True,
     )
-
-html(f"""
-<div class="viz-card">
-  <div class="viz-head">
-    <div class="viz-title">{icon("chart", 16)} Sample distribution across grades</div>
-    <div class="viz-note">Illustrative</div>
-  </div>
-  {rows}
-</div>
-""")
+else:
+    st.info(
+        "No verified dataset manifest or class-distribution artifact is available yet. "
+        "Training has not been started from this application."
+    )
 
 # ─────────────────────────────────────────────────────────────
 # HOW IT WORKS

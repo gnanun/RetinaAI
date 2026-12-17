@@ -1,16 +1,17 @@
 import textwrap
 import streamlit as st
 
-from auth import require_login
+from config import METRICS_PATH, MODEL_PATH
+from utils.model_artifacts import load_evaluation_metrics, load_model_metadata
+from utils.navigation import render_top_navigation
 
 
 st.set_page_config(
     page_title="RetinaAI | Model Information",
     page_icon=":material/psychology:",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
-require_login()
 # ─────────────────────────────────────────────────────────────
 # SHARED LIGHT GLASS UI
 # ─────────────────────────────────────────────────────────────
@@ -44,7 +45,12 @@ st.markdown("""
 .block-container {
   padding-top: 1rem !important;
   padding-bottom: 2rem !important;
-  max-width: 1280px !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+section[data-testid="stSidebar"],
+[data-testid="stSidebarCollapsedControl"] {
+  display: none !important;
 }
 header[data-testid="stHeader"] { background: transparent !important; }
 [data-testid="stToolbar"] { display: none !important; }
@@ -54,9 +60,6 @@ header[data-testid="stHeader"] { background: transparent !important; }
   background: rgba(255,255,255,0.92) !important;
   backdrop-filter: blur(18px);
   border-right: 1px solid var(--border);
-  display: block !important;
-  visibility: visible !important;
-  min-width: 260px !important;
 }
 [data-testid="stSidebar"] * { color: var(--text) !important; }
 [data-testid="stSidebar"] a {
@@ -282,39 +285,14 @@ html(f"""
 <div class="topbar">
   <div class="topbar-left">{icon("eye", 22)} RetinaAI <span class="badge">Model Info</span></div>
   <div class="topbar-right">
-    <span class="chip"><span class="status-dot"></span>Model ready</span>
+    <span class="chip"><span class="status-dot"></span>Classifier artifact</span>
     <span class="chip">{icon("cpu", 15)} EfficientNetB0</span>
     <span class="chip">{icon("layers", 15)} 5 grades</span>
   </div>
 </div>
 """)
 
-html(f"""
-<div class="topnav">
-  <a href="/">{icon("home", 16)} Dashboard</a>
-  <a href="/Predict">{icon("microscope", 16)} Image Prediction</a>
-  <a href="/Analytics">{icon("bar_chart", 16)} Analytics</a>
-  <a href="/Model_Info" class="active">{icon("brain", 16)} Model Information</a>
-  <a href="/About">{icon("info", 16)} About Project</a>
-  <a href="/History">{icon("history", 16)} Prediction History</a>
-</div>
-""")
-
-# ─────────────────────────────────────────────────────────────
-# SIDEBAR
-# ─────────────────────────────────────────────────────────────
-with st.sidebar:
-    html(f"""
-    <div class="sb-brand">{icon("eye", 26)} RetinaAI</div>
-    <div class="sb-sub">AI-Powered Retinal Analysis</div>
-    """)
-    st.divider()
-    st.page_link("app.py", label="Dashboard", icon=":material/home:")
-    st.page_link("pages/1_Predict.py", label="Image Prediction", icon=":material/biotech:")
-    st.page_link("pages/2_Analytics.py", label="Analytics", icon=":material/bar_chart:")
-    st.page_link("pages/3_Model_Info.py", label="Model Information", icon=":material/psychology:")
-    st.page_link("pages/4_About.py", label="About Project", icon=":material/info:")
-    st.page_link("pages/5_History.py", label="Prediction History", icon=":material/history:")
+render_top_navigation("Model Information")
 
 # ─────────────────────────────────────────────────────────────
 # PAGE CONTENT
@@ -326,7 +304,7 @@ html('<div class="page-sub">EfficientNetB0 architecture and training configurati
 html(f"""
 <div class="card">
   <h3>{icon("cpu", 18)} EfficientNetB0 Architecture</h3>
-  <p>RetinaAI uses EfficientNetB0 with ImageNet pretrained weights. The feature extraction layers are followed by global average pooling, dropout and a five-class softmax classification layer.</p>
+  <p>The stored classifier uses an EfficientNetB0 backbone followed by global average pooling, dropout and a five-class softmax layer. The checkpoint confirms the architecture; its training-data provenance and pretrained-weight source are not recorded.</p>
 </div>
 """)
 
@@ -350,41 +328,86 @@ with c2:
     """)
 
 # Training config
-html(f"""
-<div class="card" style="margin-top:1.2rem;">
-  <h3>{icon("sliders", 18)} Training Configuration</h3>
-  <div class="config-row"><span class="config-key">Optimizer</span><span class="config-val">Adam</span></div>
-  <div class="config-row"><span class="config-key">Learning rate</span><span class="config-val">0.0001</span></div>
-  <div class="config-row"><span class="config-key">Batch size</span><span class="config-val">16</span></div>
-  <div class="config-row"><span class="config-key">Dropout</span><span class="config-val">0.4</span></div>
-  <div class="config-row"><span class="config-key">Loss</span><span class="config-val">Sparse categorical crossentropy</span></div>
-  <div class="config-row"><span class="config-key">Class weighting</span><span class="config-val">Balanced class weights</span></div>
-</div>
-""")
-
-# Evaluation results
-eval_data = {
-    "Test Accuracy": "56.29%",
-    "Macro Precision": "43.76%",
-    "Macro Recall": "42.31%",
-    "Macro F1-score": "38.79%",
-    "Weighted F1-score": "50.83%"
-}
-eval_items = ""
-for name, value in eval_data.items():
-    eval_items += (
-        f'<div class="eval-item">'
-        f'<div class="eval-name">{name}</div>'
-        f'<div class="eval-val">{value}</div>'
-        f'</div>'
+metadata = load_model_metadata()
+st.write("**Model artifact:**", MODEL_PATH.name)
+st.write("**Model version:**", metadata.get("version", "not recorded") if metadata else "not recorded")
+st.write("**Training date:**", metadata.get("training_date", "not recorded") if metadata else "not recorded")
+if metadata:
+    st.write("**Training dataset:**", metadata.get("dataset", "not recorded"))
+    st.write("**Evaluation split:**", metadata.get("evaluation_split", "not recorded"))
+    st.write("**Evaluation date:**", metadata.get("evaluated_at", "not recorded"))
+    st.write(
+        "**Calibration temperature:**",
+        metadata.get("calibration_temperature", "not calibrated"),
     )
+    st.write("**Split sizes:**", metadata.get("split_sizes", "not recorded"))
+    st.write("**Preprocessing:**", metadata.get("preprocessing", "not recorded"))
 
-html(f"""
-<div class="card">
-  <h3>{icon("target", 18)} Evaluation Results</h3>
-  <div class="eval-grid">{eval_items}</div>
-</div>
-""")
+training_config = metadata.get("training_config") if metadata else None
+if training_config:
+    html(f'<div class="card" style="margin-top:1.2rem;"><h3>{icon("sliders", 18)} Training Configuration</h3>')
+    for name, value in training_config.items():
+        st.write(f"**{name.replace('_', ' ').title()}:** {value}")
+    st.markdown("</div>", unsafe_allow_html=True)
+else:
+    st.info("Training configuration metadata is not available for this model artifact.")
+
+metrics = load_evaluation_metrics()
+if metrics:
+    metric_labels = {
+        "accuracy": "Recorded accuracy",
+        "balanced_accuracy": "Balanced accuracy",
+        "precision_macro": "Macro precision",
+        "recall_macro": "Macro recall",
+        "sensitivity_macro": "Macro sensitivity",
+        "specificity_macro": "Macro specificity",
+        "f1_macro": "Macro F1-score",
+        "f1_weighted": "Weighted F1-score",
+        "quadratic_weighted_kappa": "Quadratic weighted kappa",
+        "test_loss": "Recorded test loss",
+    }
+    displayed = False
+    html(f'<div class="card"><h3>{icon("target", 18)} Evaluation Results</h3>')
+    for key, label in metric_labels.items():
+        value = metrics.get(key)
+        if not isinstance(value, (int, float)):
+            continue
+        displayed = True
+        formatted = (
+            f"{float(value) * 100:.2f}%"
+            if key
+            in {
+                "accuracy",
+                "balanced_accuracy",
+                "precision_macro",
+                "recall_macro",
+                "sensitivity_macro",
+                "specificity_macro",
+                "f1_macro",
+                "f1_weighted",
+            }
+            and 0 <= float(value) <= 1
+            else f"{float(value):.4f}"
+        )
+        st.write(f"**{label}:** {formatted}")
+    if metadata:
+        st.write("**Evaluation split:**", metadata.get("evaluation_split", "not recorded"))
+        st.write("**Dataset:**", metadata.get("dataset", "not recorded"))
+    else:
+        st.warning(
+            f"Metrics loaded from {METRICS_PATH.name}; dataset and split provenance "
+            "are not available."
+        )
+    if not displayed:
+        st.info("The metrics artifact contains no supported evaluation values.")
+    st.markdown("</div>", unsafe_allow_html=True)
+else:
+    st.info(f"No evaluation metrics are available at {METRICS_PATH}.")
+
+st.warning(
+    "The fundus-image detector and retinal structure/lesion models are not configured. "
+    "Existing classification weights and stored metrics do not establish clinical validation."
+)
 
 # ─────────────────────────────────────────────────────────────
 # FOOTER

@@ -1,7 +1,30 @@
 import os
+from pathlib import Path
 
-PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = "/content/drive/MyDrive/DIABETIC RETINOPATHY/DR_PROJECT_RESULTS/final_model.keras"
+PROJECT_DIR = Path(__file__).resolve().parent
+MODEL_DIR = PROJECT_DIR / "model"
+MODEL_PATH = Path(
+    os.environ.get(
+        "RETINAAI_MODEL_PATH",
+        str(MODEL_DIR / "final_model.keras"),
+    )
+).expanduser()
+VERSIONED_METRICS_PATH = MODEL_DIR / f"{MODEL_PATH.stem}_metrics.json"
+DEFAULT_METRICS_PATH = (
+    VERSIONED_METRICS_PATH
+    if VERSIONED_METRICS_PATH.is_file()
+    else MODEL_DIR / "metrics.json"
+)
+METRICS_PATH = Path(
+    os.environ.get("RETINAAI_METRICS_PATH", str(DEFAULT_METRICS_PATH))
+).expanduser()
+CONFUSION_MATRIX_PATH = MODEL_DIR / "confusion_matrix.csv"
+MODEL_METADATA_PATH = Path(
+    os.environ.get(
+        "RETINAAI_MODEL_METADATA_PATH",
+        str(MODEL_DIR / f"{MODEL_PATH.stem}_metadata.json"),
+    )
+).expanduser()
 IMAGE_SIZE = (224, 224)
 APP_TITLE = "RetinaAI"
 

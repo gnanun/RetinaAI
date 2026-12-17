@@ -1,16 +1,27 @@
-import os
 import textwrap
-from pathlib import Path
-import numpy as np
+import io
+import uuid
 import plotly.express as px
 from PIL import Image
-from tensorflow.keras.models import load_model
 import streamlit as st
 
-from config import IMAGE_SIZE, DR_CLASSES, DR_DESCRIPTIONS
-from utils.prediction import save_prediction
-from utils.report_generator import generate_pdf
-from auth import require_login
+from config import DR_CLASSES, DR_DESCRIPTIONS, MODEL_PATH
+from utils.image_preprocessing import enhance_retina
+from utils.image_validation import (
+    assess_image_quality,
+    detect_fundus_image,
+    render_quality_report,
+    validate_file,
+    validate_image_dimensions,
+)
+from utils.gradcam import generate_gradcam, visualize_gradcam
+from utils.model_pipeline import load_model, predict_dr
+from utils.history_manager import create_screening_record, save_report_file
+from utils.model_artifacts import load_model_metadata
+from utils.navigation import render_top_navigation
+from utils.report_generator import generate_pdf_report, generate_professional_report
+from utils.patient_manager import create_screening_session, search_patients
+from utils.recommendation_engine import recommend_next_steps
 
 # ─────────────────────────────────────────────────────────────
 # AUTH GATE
@@ -21,9 +32,8 @@ st.set_page_config(
     page_title="RetinaAI | Image Prediction",
     page_icon=":material/biotech:",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
-require_login()
 # ─────────────────────────────────────────────────────────────
 # SHARED LIGHT GLASS UI
 # ─────────────────────────────────────────────────────────────
@@ -57,7 +67,12 @@ st.markdown("""
 .block-container {
   padding-top: 1rem !important;
   padding-bottom: 2rem !important;
-  max-width: 1280px !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+section[data-testid="stSidebar"],
+[data-testid="stSidebarCollapsedControl"] {
+  display: none !important;
 }
 header[data-testid="stHeader"] { background: transparent !important; }
 [data-testid="stToolbar"] { display: none !important; }
@@ -67,9 +82,6 @@ header[data-testid="stHeader"] { background: transparent !important; }
   background: rgba(255,255,255,0.92) !important;
   backdrop-filter: blur(18px);
   border-right: 1px solid var(--border);
-  display: block !important;
-  visibility: visible !important;
-  min-width: 260px !important;
 }
 [data-testid="stSidebar"] * { color: var(--text) !important; }
 [data-testid="stSidebar"] a {
@@ -303,67 +315,70 @@ def html(s):
 # ─────────────────────────────────────────────────────────────
 # HEADER + TOP NAVBAR
 # ─────────────────────────────────────────────────────────────
-user = st.session_state.get("user", "user")
 html(f"""
 <div class="topbar">
   <div class="topbar-left">{icon("eye", 22)} RetinaAI <span class="badge">Image Prediction</span></div>
   <div class="topbar-right">
-    <span class="chip"><span class="status-dot"></span>{user}</span>
+    <span class="chip"><span class="status-dot"></span>Local application</span>
     <span class="chip">{icon("cpu", 15)} EfficientNetB0</span>
     <span class="chip">{icon("layers", 15)} 5 grades</span>
   </div>
 </div>
 """)
 
-nav_cols = st.columns(6, gap="small")
-nav_items = [
-    ("app.py", "Dashboard", ":material/home:"),
-    ("pages/1_Predict.py", "Image Prediction", ":material/biotech:"),
-    ("pages/2_Analytics.py", "Analytics", ":material/bar_chart:"),
-    ("pages/3_Model_Info.py", "Model Information", ":material/psychology:"),
-    ("pages/4_About.py", "About Project", ":material/info:"),
-    ("pages/5_History.py", "Prediction History", ":material/history:"),
-]
-for col, (path, label, ic) in zip(nav_cols, nav_items):
-    with col:
-        st.page_link(path, label=label, icon=ic, use_container_width=True)
-
-# ─────────────────────────────────────────────────────────────
-# SIDEBAR (with logout)
-# ─────────────────────────────────────────────────────────────
-with st.sidebar:
-    html(f"""
-    <div class="sb-brand">{icon("eye", 26)} RetinaAI</div>
-    <div class="sb-sub">AI-Powered Retinal Analysis</div>
-    """)
-    st.divider()
-    st.page_link("app.py", label="Dashboard", icon=":material/home:")
-    st.page_link("pages/1_Predict.py", label="Image Prediction", icon=":material/biotech:")
-    st.page_link("pages/2_Analytics.py", label="Analytics", icon=":material/bar_chart:")
-    st.page_link("pages/3_Model_Info.py", label="Model Information", icon=":material/psychology:")
-    st.page_link("pages/4_About.py", label="About Project", icon=":material/info:")
-    st.page_link("pages/5_History.py", label="Prediction History", icon=":material/history:")
-    st.divider()
-    st.caption(f"Signed in as **{user}**")
-    if st.button("Log out", use_container_width=True):
-        st.session_state.logged_in = False
-        st.session_state.user = ""
-        st.rerun()
+render_top_navigation("Image Prediction")
 
 # ─────────────────────────────────────────────────────────────
 # PAGE CONTENT
 # ─────────────────────────────────────────────────────────────
-BASE_DIR = Path(__file__).resolve().parents[1]
-MODEL_PATH = BASE_DIR / "model" / "final_model.keras"
-
 @st.cache_resource
 def get_model():
-    if not os.path.isfile(MODEL_PATH):
-        raise FileNotFoundError(f"Model not found: {MODEL_PATH}")
     return load_model(MODEL_PATH)
 
 html(f'<div class="page-title">{icon("microscope", 28)} Retinal Image Analysis</div>')
 html('<div class="page-sub">Upload a retinal fundus image or capture one with your camera for experimental DR classification.</div>')
+st.warning(
+    "Generated PDF reports include the original and enhanced images and are stored "
+    "locally with your screening history."
+)
+
+# ─────────────────────────────────────────────────────────────
+# STEP 1 — SELECT PATIENT
+# ─────────────────────────────────────────────────────────────
+st.subheader("Step 1 · Select a patient")
+patients = search_patients("")
+patient_options = {
+    f"{patient['patient_id']} — {patient['full_name']}": patient
+    for patient in patients
+}
+if patient_options:
+    selected_patient_label = st.selectbox(
+        "Registered patient",
+        list(patient_options),
+    )
+    selected_patient = patient_options[selected_patient_label]
+else:
+    st.info("No registered patients yet. Register a patient before starting a screening.")
+    selected_patient = None
+
+if selected_patient:
+    st.caption(
+        f"Screening for {selected_patient['full_name']} "
+        f"(Consent: {'recorded' if selected_patient['consent_image_processing'] and selected_patient['consent_data_storage'] else 'incomplete'})"
+    )
+
+st.subheader("Step 2 · Examination details")
+from datetime import date
+examination_col1, examination_col2 = st.columns(2)
+with examination_col1:
+    screening_date = st.date_input("Screening date", value=date.today())
+    screening_centre = st.text_input("Screening centre")
+    eye_examined = st.radio("Eye examined", ["Right", "Left", "Both"], horizontal=True)
+with examination_col2:
+    referring_provider = st.text_input("Referring healthcare provider")
+    diabetes_history = st.text_area("Diabetes history", height=90)
+    screening_operator = st.text_input("Screening operator")
+examination_notes = st.text_area("Additional examination notes")
 
 # ─────────────────────────────────────────────────────────────
 # IMAGE SOURCE SELECTOR — File upload OR Camera capture
@@ -394,74 +409,224 @@ else:
 # PROCESS IMAGE (same flow for file & camera)
 # ─────────────────────────────────────────────────────────────
 if uploaded_file:
-    image = Image.open(uploaded_file).convert("RGB")
-    left, right = st.columns(2)
+    try:
+        contents = validate_file(uploaded_file, filename=source_name)
+        with Image.open(io.BytesIO(contents)) as decoded_image:
+            validate_image_dimensions(decoded_image)
+            image = decoded_image.convert("RGB")
+    except (OSError, ValueError, Image.DecompressionBombError) as error:
+        st.error(f"Unable to use this image: {error}")
+        image = None
 
-    with left:
-        html(f'<div class="card"><h3>{icon("eye", 18)} Selected Image</h3>')
-        st.image(image, use_container_width=True)
-        st.markdown("</div>", unsafe_allow_html=True)
+    if image is not None:
+        enhanced_image = enhance_retina(image)
+        original_column, enhanced_column = st.columns(2)
+        with original_column:
+            html(f'<div class="card"><h3>{icon("eye", 18)} Original Image</h3>')
+            st.image(image, use_container_width=True)
+            st.markdown("</div>", unsafe_allow_html=True)
+        with enhanced_column:
+            html(f'<div class="card"><h3>{icon("sparkles", 18)} Preview Enhancement</h3>')
+            st.image(enhanced_image, use_container_width=True)
+            st.caption("Preview only; enhancement is not applied to model input.")
+            st.markdown("</div>", unsafe_allow_html=True)
 
-    with right:
-        html(f'<div class="card"><h3>{icon("info", 18)} Image Information</h3>')
         st.write("**Source:**", "Camera capture" if source == "Take a photo" else "File upload")
         st.write("**Filename:**", source_name)
         st.write("**Dimensions:**", f"{image.width} × {image.height}")
-        st.markdown("</div>", unsafe_allow_html=True)
 
-    if st.button("Analyze Retinal Image", type="primary"):
-        with st.spinner("Loading model and analyzing image..."):
-            model = get_model()
-            resized = image.resize(IMAGE_SIZE)
-            array = np.asarray(resized, dtype=np.float32)
-            array = np.expand_dims(array, axis=0)
-            probabilities = model.predict(array, verbose=0)[0]
-            predicted_index = int(np.argmax(probabilities))
+        quality = assess_image_quality(image)
+        render_quality_report(quality)
+        fundus_check = detect_fundus_image(image)
 
-        grade = DR_CLASSES[predicted_index]
-        confidence = float(probabilities[predicted_index])
+        if not fundus_check["available"]:
+            st.warning(
+                f"{fundus_check['message']} Classification is disabled until a "
+                "separately trained and validated fundus detector is configured."
+            )
+        elif not fundus_check["is_fundus"]:
+            st.error(fundus_check["message"])
 
-        save_prediction(source_name, grade, confidence)
-
-        st.divider()
-        html(f'<div class="section-title">{icon("bar_chart", 20)} Analysis Result</div>')
-
-        st.success(f"Predicted Grade: {grade}")
-        st.metric("Model Confidence", f"{confidence * 100:.2f}%")
-        st.info(DR_DESCRIPTIONS[predicted_index])
-
-        chart_data = {
-            "DR Grade": DR_CLASSES,
-            "Probability (%)": probabilities * 100
-        }
-        fig = px.bar(
-            chart_data, x="DR Grade", y="Probability (%)",
-            color="DR Grade", text_auto=".2f",
-            title="Prediction Probability Distribution"
+        consent_ready = bool(
+            selected_patient
+            and selected_patient["consent_image_processing"]
+            and selected_patient["consent_data_storage"]
         )
-        fig.update_layout(
-            template="plotly_white",
-            showlegend=False,
-            yaxis_range=[0, 100],
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(family="Inter", color="#0f172a")
+        can_analyze = (
+            consent_ready
+            and quality["valid"]
+            and fundus_check["available"]
+            and fundus_check["is_fundus"]
+            and eye_examined in {"Right", "Left"}
         )
-        st.plotly_chart(fig, use_container_width=True)
+        if eye_examined == "Both":
+            st.warning(
+                "Both-eye analysis is not enabled yet. Upload and analyze the right "
+                "or left eye separately until independent bilateral image capture "
+                "is implemented."
+            )
+        if st.button("Analyze Retinal Image", type="primary", disabled=not can_analyze):
+            with st.spinner("Loading model and analyzing image..."):
+                try:
+                    model = get_model()
+                    metadata = load_model_metadata()
+                    calibration_temperature = (
+                        float(metadata["calibration_temperature"])
+                        if metadata and metadata.get("calibration_temperature") is not None
+                        else 1.0
+                    )
+                    prediction = predict_dr(
+                        model,
+                        image,
+                        temperature=calibration_temperature,
+                    )
+                except (FileNotFoundError, OSError, RuntimeError, ValueError) as error:
+                    st.error(f"Unable to run classification: {error}")
+                    st.stop()
 
-        for name, probability in zip(DR_CLASSES, probabilities):
-            st.write(f"**{name}** — {probability * 100:.2f}%")
-            st.progress(float(probability))
+                probabilities = prediction["probabilities"]
+                predicted_index = prediction["predicted_index"]
+                gradcam_image = None
+                try:
+                    heatmap = generate_gradcam(
+                        model,
+                        image,
+                        class_index=predicted_index,
+                    )
+                    gradcam_image = visualize_gradcam(image, heatmap)
+                except (RuntimeError, ValueError) as error:
+                    st.info(f"Grad-CAM visualization unavailable: {error}")
 
-        pdf = generate_pdf(
-            source_name, grade, probabilities, DR_CLASSES
-        )
-        st.download_button(
-            "Download Prediction Report",
-            data=pdf,
-            file_name="RetinaAI_Prediction_Report.pdf",
-            mime="application/pdf"
-        )
+            grade = DR_CLASSES[predicted_index]
+            confidence = float(probabilities[predicted_index])
+            st.divider()
+            html(f'<div class="section-title">{icon("bar_chart", 20)} Analysis Result</div>')
+            if prediction["reliability"]["reliable"]:
+                st.success(f"Predicted Grade: {grade}")
+            else:
+                st.warning(f"Uncertain model output: {grade}")
+            probability_label = (
+                "Temperature-scaled class probability"
+                if metadata and metadata.get("calibration_temperature") is not None
+                else "Uncalibrated maximum class probability"
+            )
+            st.metric(probability_label, f"{confidence * 100:.2f}%")
+            st.info(DR_DESCRIPTIONS[predicted_index])
+            st.caption(prediction["reliability"]["message"])
+            recommendation = recommend_next_steps(
+                grade,
+                image_quality_status="passed" if quality["valid"] else "needs_review",
+                uncertain=not prediction["reliability"]["reliable"],
+                missing_eye=False,
+            )
+            st.subheader("Responsible next steps")
+            st.write("**Screening interpretation:**", recommendation["interpretation"])
+            st.write("**Recommended next action:**", recommendation["action"])
+            st.write("**Suggested specialist:**", recommendation["specialist"])
+            st.write("**Referral urgency:**", recommendation["urgency"])
+            st.caption(recommendation["reason"])
+            st.caption("These recommendations are screening guidance, not a definitive diagnosis.")
+            if gradcam_image is not None:
+                st.subheader("Grad-CAM explanation")
+                st.image(
+                    gradcam_image,
+                    caption=(
+                        "Highlighted regions influenced this model output; "
+                        "they do not prove lesion presence."
+                    ),
+                    use_container_width=True,
+                )
+
+            chart_data = {
+                "DR Grade": DR_CLASSES,
+                "Probability (%)": probabilities * 100
+            }
+            fig = px.bar(
+                chart_data, x="DR Grade", y="Probability (%)",
+                color="DR Grade", text_auto=".2f",
+                title="Prediction Probability Distribution"
+            )
+            fig.update_layout(
+                template="plotly_white",
+                showlegend=False,
+                yaxis_range=[0, 100],
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(family="Inter", color="#0f172a")
+            )
+            st.plotly_chart(fig, use_container_width=True)
+
+            for name, probability in zip(DR_CLASSES, probabilities):
+                st.write(f"**{name}** — {probability * 100:.2f}%")
+                st.progress(float(probability))
+
+            screening_id = uuid.uuid4().hex
+            model_version = (
+                metadata.get("version", MODEL_PATH.stem)
+                if metadata
+                else MODEL_PATH.stem
+            )
+            screening_record = None
+            if selected_patient:
+                screening_record = create_screening_session(
+                    selected_patient["patient_id"],
+                    "local",
+                    screening_date=screening_date,
+                    screening_centre=screening_centre,
+                    referring_provider=referring_provider,
+                    diabetes_history=diabetes_history,
+                    eye_examined=eye_examined,
+                    examination_notes=examination_notes,
+                    screening_operator=screening_operator,
+                )
+                screening_record["screening_id"] = screening_record["screening_id"]
+                screening_id = screening_record["screening_id"]
+
+            assessment = {
+                "grade": grade,
+                "confidence_text": f"{confidence * 100:.2f}%",
+                "probabilities": [float(value) for value in probabilities],
+                "classes": DR_CLASSES,
+                "quality_status": "Basic technical checks passed",
+                "validated_findings": "No validated lesion or anatomical findings available",
+                "original_image": image,
+                "enhanced_image": enhanced_image,
+            }
+            pdf = generate_professional_report(
+                patient=selected_patient,
+                screening={
+                    **(screening_record or {}),
+                    "quality_status": "Basic technical checks passed",
+                    "overall_status": "AI screening output - clinician review pending",
+                    "model_version": model_version,
+                    "ai_findings": "AI grade output only; not clinically confirmed",
+                },
+                right_assessment=assessment if eye_examined in {"Right", "Both"} else {},
+                left_assessment=assessment if eye_examined == "Left" else {},
+                recommendation=recommendation,
+            )
+            report_path = save_report_file(screening_id, pdf.getvalue())
+            create_screening_record(
+                user_id="local",
+                image_name=source_name,
+                predicted_grade=grade,
+                confidence=confidence,
+                quality_status="passed",
+                model_version=(
+                    metadata.get("version", MODEL_PATH.stem)
+                    if metadata
+                    else MODEL_PATH.stem
+                ),
+                report_path=report_path,
+                screening_id=screening_id,
+                probabilities=[float(value) for value in probabilities],
+            )
+            st.download_button(
+                "Download Prediction Report",
+                data=pdf,
+                file_name="RetinaAI_Prediction_Report.pdf",
+                mime="application/pdf"
+            )
 
 # ─────────────────────────────────────────────────────────────
 # FOOTER

@@ -1,7 +1,14 @@
 __pycache__/
 *.py[cod]
 prediction_history.csv
+prediction_history.db
+prediction_history.db-shm
+prediction_history.db-wal
+.streamlit/secrets.toml
 reports/
 model/
 *.keras
 *.h5
+retinaai_health.sqlite
+retinaai_health.sqlite-shm
+retinaai_health.sqlite-wal
