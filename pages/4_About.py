@@ -335,7 +335,7 @@ html(f"""
 html(f"""
 <div class="card">
   <h3>{icon("info", 18)} Current Limitations</h3>
-  <p>A validated fundus-versus-non-fundus detector is not configured, so prediction is disabled. The supplied DDR and IDRiD datasets are not present in this repository. Vessel segmentation and lesion detection need separate validated weights. All outputs are research-only and not medical diagnoses.</p>
+  <p>The fundus-versus-non-fundus detector is configured with a three-CNN equal-weight ensemble, but its package validation does not establish real-world clinical accuracy. The supplied DDR and IDRiD datasets are not present in this repository. Vessel segmentation and lesion detection need separate supported inference adapters and validated weights. All outputs are research-only and not medical diagnoses.</p>
 </div>
 """)
 
