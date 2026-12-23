@@ -652,15 +652,15 @@ html(f"""
     </div>
     <div class="footer-col">
       <h4>Product</h4>
-      <a href="/">Dashboard</a>
-      <a href="/1_Predict">Image Prediction</a>
-      <a href="/2_Analytics">Analytics</a>
+      <span>Dashboard</span>
+      <span>Image Prediction</span>
+      <span>Analytics</span>
     </div>
     <div class="footer-col">
       <h4>Resources</h4>
-      <a href="/3_Model_Info">Model Information</a>
-      <a href="/4_About">About Project</a>
-      <a href="/5_History">Prediction History</a>
+      <span>Model Information</span>
+      <span>About Project</span>
+      <span>Prediction History</span>
     </div>
     <div class="footer-col">
       <h4>Project</h4>
