@@ -21,6 +21,11 @@ from utils.image_validation import (
     validate_image_dimensions,
     validate_image_format,
 )
+from utils.fundus_detector import (
+    ENSEMBLE_CONFIG_PATH,
+    FUNDUS_MODEL_DIR,
+    predict_fundus_probability,
+)
 
 
 def encoded_image(image, image_format="PNG"):
@@ -72,6 +77,21 @@ class ImageValidationTests(unittest.TestCase):
     def test_detector_probability_is_validated(self):
         with self.assertRaisesRegex(ValueError, "probability"):
             detect_fundus_image(self.image, lambda _: 1.5)
+
+    def test_fundus_ensemble_configuration_is_complete(self):
+        import json
+
+        self.assertTrue(ENSEMBLE_CONFIG_PATH.is_file())
+        config = json.loads(ENSEMBLE_CONFIG_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(config["method"], "Equal-weight Soft Voting")
+        for model_name in config["models"]:
+            self.assertTrue((FUNDUS_MODEL_DIR / model_name).is_file())
+
+    def test_fundus_ensemble_returns_a_probability(self):
+        probability = predict_fundus_probability(self.image)
+        self.assertIsInstance(probability, float)
+        self.assertGreaterEqual(probability, 0.0)
+        self.assertLessEqual(probability, 1.0)
 
 
 class ImagePreprocessingTests(unittest.TestCase):

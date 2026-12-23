@@ -14,6 +14,7 @@ from utils.image_validation import (
     validate_file,
     validate_image_dimensions,
 )
+from utils.fundus_detector import predict_fundus_probability
 from utils.gradcam import generate_gradcam, visualize_gradcam
 from utils.model_pipeline import load_model, predict_dr
 from utils.history_manager import create_screening_record, save_report_file
@@ -437,7 +438,18 @@ if uploaded_file:
 
         quality = assess_image_quality(image)
         render_quality_report(quality)
-        fundus_check = detect_fundus_image(image)
+        try:
+            fundus_check = detect_fundus_image(
+                image,
+                predict_fundus_probability,
+            )
+        except (FileNotFoundError, OSError, RuntimeError, ValueError) as error:
+            fundus_check = {
+                "available": False,
+                "is_fundus": None,
+                "confidence": None,
+                "message": f"Fundus-image detection is unavailable: {error}",
+            }
 
         if not fundus_check["available"]:
             st.warning(
