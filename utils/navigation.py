@@ -16,15 +16,20 @@ def render_top_navigation(active_page: str) -> None:
     st.markdown(
         """
         <style>
-        [data-testid="stPageLink-NavLink"] {
-          margin: 0.2rem 0 1.2rem 0;
+        [data-testid="stColumn"] [data-testid="stPageLink-NavLink"] {
+          margin: 0;
           border-radius: 12px;
         }
         </style>
         """,
         unsafe_allow_html=True,
     )
-    columns = st.columns(len(NAV_ITEMS))
-    for column, (page, label) in zip(columns, NAV_ITEMS):
-        with column:
-            st.page_link(page, label=label)
+    with st.container(border=True):
+        columns = st.columns(len(NAV_ITEMS), gap="small")
+        for column, (page, label) in zip(columns, NAV_ITEMS):
+            with column:
+                st.page_link(
+                    page,
+                    label=label,
+                    use_container_width=True,
+                )
