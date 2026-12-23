@@ -18,7 +18,12 @@ DEFAULT_METRICS_PATH = (
 METRICS_PATH = Path(
     os.environ.get("RETINAAI_METRICS_PATH", str(DEFAULT_METRICS_PATH))
 ).expanduser()
-CONFUSION_MATRIX_PATH = MODEL_DIR / "confusion_matrix.csv"
+_PACKAGED_CONFUSION_MATRIX_PATH = MODEL_DIR / "grading" / "confusion_matrix.csv"
+CONFUSION_MATRIX_PATH = (
+    _PACKAGED_CONFUSION_MATRIX_PATH
+    if _PACKAGED_CONFUSION_MATRIX_PATH.is_file()
+    else MODEL_DIR / "confusion_matrix.csv"
+)
 MODEL_METADATA_PATH = Path(
     os.environ.get(
         "RETINAAI_MODEL_METADATA_PATH",

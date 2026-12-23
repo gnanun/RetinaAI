@@ -95,13 +95,52 @@ def load_model_metadata(path: str | Path = MODEL_METADATA_PATH) -> dict[str, Any
 
 
 def load_training_history(path: str | Path | None = None) -> dict[str, Any] | None:
+    json_history_path = Path(MODEL_PATH).with_name(f"{Path(MODEL_PATH).stem}_history.json")
+    csv_history_path = Path(MODEL_PATH).with_name("grading") / "training_log.csv"
     history_path = (
         Path(path)
         if path is not None
-        else Path(MODEL_PATH).with_name(f"{Path(MODEL_PATH).stem}_history.json")
+        else (
+            json_history_path
+            if json_history_path.is_file()
+            else csv_history_path
+        )
     )
     if not history_path.is_file() or history_path.stat().st_size == 0:
         return None
+    if history_path.suffix.lower() == ".csv":
+        with history_path.open("r", encoding="utf-8-sig", newline="") as stream:
+            rows = [
+                row
+                for row in csv.DictReader(stream)
+                if any(value.strip() for value in row.values() if isinstance(value, str))
+            ]
+        if not rows:
+            return None
+        phase_history: dict[str, list[float]] = {}
+        for column in ("accuracy", "loss", "val_accuracy", "val_loss"):
+            values = []
+            for row in rows:
+                raw_value = row.get(column)
+                if raw_value is None or not raw_value.strip():
+                    continue
+                try:
+                    value = float(raw_value)
+                except ValueError as error:
+                    raise ValueError(
+                        f"Training history contains a non-numeric {column!r} value."
+                    ) from error
+                if not math.isfinite(value):
+                    raise ValueError(
+                        f"Training history contains a non-finite {column!r} value."
+                    )
+                values.append(value)
+            if values:
+                phase_history[column] = values
+        if not phase_history:
+            return None
+        return {"head_training": phase_history}
+
     try:
         history = json.loads(history_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
