@@ -3,12 +3,12 @@ import streamlit as st
 
 NAV_ITEMS = (
     ("/", "Dashboard", '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
-    ("/Predict", "Image Prediction", '<path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2z"/>'),
-    ("/Analytics", "Analytics", '<path d="M3 3v18h18"/><path d="M8 15v-3"/><path d="M13 15V7"/><path d="M18 15v-5"/>'),
-    ("/Model_Info", "Model Information", '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/><path d="M12 11v5"/><path d="M12 7h.01"/>'),
-    ("/About", "About Project", '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'),
-    ("/History", "Prediction History", '<path d="M3 12a9 9 0 1 0 9-9 9 9 0 0 0-6.4 2.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>'),
-    ("/Patients", "Patients", '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>'),
+    ("/1_Predict", "Image Prediction", '<path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2z"/>'),
+    ("/2_Analytics", "Analytics", '<path d="M3 3v18h18"/><path d="M8 15v-3"/><path d="M13 15V7"/><path d="M18 15v-5"/>'),
+    ("/3_Model_Info", "Model Information", '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/><path d="M12 11v5"/><path d="M12 7h.01"/>'),
+    ("/4_About", "About Project", '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'),
+    ("/5_History", "Prediction History", '<path d="M3 12a9 9 0 1 0 9-9 9 9 0 0 0-6.4 2.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>'),
+    ("/6_Patients", "Patients", '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>'),
 )
 
 
