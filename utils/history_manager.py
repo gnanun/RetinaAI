@@ -201,7 +201,14 @@ def delete_screening(user_id: str, screening_id: str) -> bool:
 
 
 def save_report_file(screening_id: str, contents: bytes) -> str:
-    if not screening_id or any(character not in "0123456789abcdef-" for character in screening_id.lower()):
+    if (
+        not isinstance(screening_id, str)
+        or not screening_id
+        or any(
+            character not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+            for character in screening_id
+        )
+    ):
         raise ValueError("Screening ID contains unsupported characters.")
     if not contents.startswith(b"%PDF-"):
         raise ValueError("Report contents are not a PDF.")

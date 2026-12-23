@@ -65,6 +65,13 @@ class HistoryManagerTests(unittest.TestCase):
         self.assertFalse(Path(report_path).exists())
         self.assertIsNone(get_screening("alice", screening_id))
 
+    def test_patient_screening_id_reports_are_saved(self):
+        screening_id = "SCR-A1B2C3D4E5F6"
+        report_path = save_report_file(screening_id, b"%PDF-1.4\npatient report")
+
+        self.assertTrue(Path(report_path).is_file())
+        self.assertEqual(Path(report_path).name, f"{screening_id}.pdf")
+
     def test_invalid_screening_values_and_non_pdf_reports_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "user identifier"):
             create_screening_record("", "image.png", "No DR", 0.8, "passed", "v1")
