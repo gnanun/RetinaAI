@@ -394,9 +394,9 @@ if metrics:
         st.write("**Evaluation split:**", metadata.get("evaluation_split", "not recorded"))
         st.write("**Dataset:**", metadata.get("dataset", "not recorded"))
     else:
-        st.warning(
-            f"Metrics loaded from {METRICS_PATH.name}; dataset and evaluation-split "
-            "provenance are not recorded in the available artifact."
+        st.caption(
+            f"{METRICS_PATH.name} does not record its dataset or evaluation split; "
+            "these metrics cannot be attributed to a specific test set."
         )
     if not displayed:
         st.info("The metrics artifact contains no supported evaluation values.")
@@ -404,10 +404,10 @@ if metrics:
 else:
     st.info(f"No evaluation metrics are available at {METRICS_PATH}.")
 
-st.warning(
+st.info(
     "The fundus-image detector is configured with a three-CNN equal-weight ensemble. "
-    "Retinal structure and lesion inference remain unavailable; the packaged weights "
-    "do not establish clinical validation."
+    "The five-class DR model reports stored metrics above. Retinal structure and lesion "
+    "inference remain unavailable. Neither package establishes clinical validation."
 )
 
 # ─────────────────────────────────────────────────────────────

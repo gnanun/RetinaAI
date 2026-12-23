@@ -331,9 +331,9 @@ if metrics:
             f"Dataset: {dataset_name or 'unspecified'}"
         )
     else:
-        st.warning(
-            f"Metrics loaded from {METRICS_PATH.name}; dataset and evaluation-split "
-            "provenance are not recorded in the available artifact."
+        st.caption(
+            f"{METRICS_PATH.name} does not record its dataset or evaluation split; "
+            "these metrics cannot be attributed to a specific test set."
         )
     class_metrics = metrics.get("class_metrics")
     if isinstance(class_metrics, dict) and class_metrics:
