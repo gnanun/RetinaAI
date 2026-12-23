@@ -1,0 +1,18 @@
+{
+    "name": "RetinaAI Fundus Ensemble",
+    "method": "Equal-weight Soft Voting",
+    "models": [
+        "best_fundus_model.keras",
+        "cnn2/best_cnn2.keras",
+        "cnn3/best_cnn3.keras"
+    ],
+    "input_shape": [
+        224,
+        224,
+        3
+    ],
+    "classes": [
+        "Non-fundus",
+        "Fundus"
+    ]
+}

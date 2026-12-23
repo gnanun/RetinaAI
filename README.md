@@ -11,9 +11,9 @@ RetinaAI is an academic diabetic-retinopathy research prototype built with Strea
 | DR classifier | `model/final_model.keras` (17 MB) | Framework loading and clinical validity have not been independently verified |
 | Evaluation | `model/metrics.json` | No dataset/split provenance; `model/confusion_matrix.csv` is empty |
 | Datasets and review slides | None found in the repository | Training and methodology verification require the promised dataset manifests and project review slides |
-| Fundus-image detector | Not present | Prediction is blocked until a separately trained and validated detector is provided |
+| Fundus-image detector | Individual CNN and ensemble weights plus evaluation artifacts are present under `model/fundus/` | Prediction is blocked until a supported adapter and validated task metadata are configured; the ensemble wrapper requires a `SoftVotingEnsemble` custom class |
 | Image-quality checks | Basic blur, illumination, contrast, and field-of-view checks | Technical checks do not certify retinal origin or clinical gradability |
-| Vessel/lesion analysis | No trained artifacts | Interfaces explicitly report the features unavailable |
+| V1 grading and lesion weights | `model/grading/best_dr_grading_lite.keras` and `model/segmentation/best_lesion_unet.keras` are present | The package does not provide supported inference adapters or validation metadata; the segmentation V2 evaluation is not validation of the V1 weights |
 | Grad-CAM | Utility implemented for compatible TensorFlow/Keras classifiers | Requires TensorFlow and a supported model graph |
 | Reports and history | PDF and user-scoped SQLite utilities | Report generation requires the listed ReportLab dependency |
 

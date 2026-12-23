@@ -1,0 +1,27 @@
+RETINAAI - FUNDUS CLASSIFIER VALIDATION REPORT
+=======================================================
+Evaluation date: 2026-12-19
+
+      Dataset    Model  Images  Correct  Errors  Correct_Rate
+Original Test     CNN1    1280     1280       0      1.000000
+Original Test     CNN2    1280     1280       0      1.000000
+Original Test     CNN3    1280     1280       0      1.000000
+Original Test ENSEMBLE    1280     1280       0      1.000000
+         SLID     CNN1     393      383      10      0.974555
+         SLID     CNN2     393      393       0      1.000000
+         SLID     CNN3     393      370      23      0.941476
+         SLID ENSEMBLE     393      384       9      0.977099
+        OCTID     CNN1     107      107       0      1.000000
+        OCTID     CNN2     107      107       0      1.000000
+        OCTID     CNN3     107      107       0      1.000000
+        OCTID ENSEMBLE     107      107       0      1.000000
+   MRL Sample     CNN1     500      500       0      1.000000
+   MRL Sample     CNN2     500      500       0      1.000000
+   MRL Sample     CNN3     500      469      31      0.938000
+   MRL Sample ENSEMBLE     500      500       0      1.000000
+
+LIMITATIONS
+- MRL evaluation covers 500 sampled images only.
+- SLID patient-level independence is not verified.
+- Original test negatives use the selected ImageNette dataset.
+- These results do not establish real-world clinical accuracy.
